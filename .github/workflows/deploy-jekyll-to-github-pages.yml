@@ -18,6 +18,9 @@
 #   uncomment the `pull_request` trigger and the actor guard below. Leave
 #   it commented unless you deliberately want pre-merge production deploys
 #   for Dependabot — `previews` previews already cover pre-merge review.
+#   It does not work as configured: a `pull_request` run uses the PR's
+#   merge ref, and the github-pages environment only accepts deployments
+#   from `main`; enabling it would mean loosening that production gate.
 # ---
 name: Deploy Jekyll to GitHub Pages
 

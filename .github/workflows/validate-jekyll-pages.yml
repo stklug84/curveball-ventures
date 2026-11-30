@@ -37,4 +37,6 @@ jobs:
       # The reusable default is ".github/ _config.yml". Add the site data:
       # YAML parsers, Jekyll's included, silently keep the last of two
       # duplicate keys; yamllint's key-duplicates rule rejects them.
+      # yamllint fails on a missing path: drop _data/ here if the
+      # directory is ever removed.
       yamllint-paths: ".github/ _config.yml _data/"

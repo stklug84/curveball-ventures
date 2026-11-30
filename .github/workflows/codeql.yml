@@ -11,6 +11,8 @@
 #                   checkout, artifact/cache poisoning, ...)
 #     - javascript: assets/advent/advent.js, the site's only script
 #                   (the advent calendar at /advent/).
+#     - ruby:       _plugins/advent_check.rb, which runs in every
+#                   Jekyll build (validate, preview, production).
 #   The checkout/init/analyze steps live in the reusable workflow
 #   stklug84/github-workflows/.github/workflows/repo-codeql.yml.
 # ---
@@ -42,4 +44,4 @@ jobs:
       contents: read
       actions: read
     with:
-      languages: '["actions", "javascript-typescript"]'
+      languages: '["actions", "javascript-typescript", "ruby"]'

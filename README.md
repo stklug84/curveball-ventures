@@ -273,13 +273,15 @@ Calls `stklug84/github-workflows/.github/workflows/jekyll-deploy-preview.yml` (`
 9. Write a job summary with the preview URL, branch, and commit.
 
 **Environment binding**
-The reusable workflow's deploy job runs under `environment: previews`. The `previews` environment (configured in this
-repo's settings) holds `PREVIEWS_DEPLOY_TOKEN` and explicitly allows **all branches**. This scoping means workflows that
-do not declare `environment: previews` cannot read the PAT, reducing accidental exposure.
+The reusable workflow's preview job runs under `environment: previews`. The `previews` environment (configured in this
+repo's settings) holds `PREVIEWS_DEPLOY_TOKEN` and explicitly allows **all branches**, without reviewers. Workflows that
+do not declare the environment cannot read the PAT — but any pushed branch can declare it; see
+[PAT exposure surface](#pat-exposure-surface).
 
 **Concurrency**
 `concurrency: { group: preview-${{ github.ref }}, cancel-in-progress: false }` — one preview build per branch at a time,
-no cancellation of in-flight builds. Every commit's preview is preserved.
+no cancellation of in-flight builds. Each push builds only its head commit, and GitHub keeps at most one pending run per
+group (a newer push cancels the older pending one), so not every commit gets a preview. Built previews stay until pruned.
 
 **Baseurl details**
 The `baseurl` override is essential. Without it, a preview at `/abc1234/` would generate `<link
@@ -369,7 +371,7 @@ other four; the checkout/init/analyze steps used to be hand-copied here.
 
 - `permissions: contents: read` at the top; the `codeql` job grants `security-events: write`, `contents: read`,
   `actions: read`.
-- Input: `languages: '["actions", "javascript-typescript"]'`. No concurrency group.
+- Input: `languages: '["actions", "javascript-typescript", "ruby"]'`. No concurrency group.
 
 **What the reusable workflow does**
 
@@ -378,6 +380,8 @@ other four; the checkout/init/analyze steps used to be hand-copied here.
     artifact/cache poisoning, …).
   - `javascript-typescript` analyzes the site's only script, `assets/advent/advent.js` (the
     [advent calendar](#advent-calendar)); before that it was a clean no-op.
+  - `ruby` analyzes `_plugins/advent_check.rb`, which runs in every Jekyll build. Its `codeql / Analyze (ruby)` context
+    is not a required status check yet; its alerts already count towards the `CodeQL` check.
 - `github/codeql-action/init` with `build-mode: none` and `queries: security-extended`, then
   `github/codeql-action/analyze`; results go to code scanning, which reports the aggregate `CodeQL` check.
 
@@ -499,8 +503,9 @@ This ruleset mirrors the equivalent `Deploy productive` ruleset in `stklug84/skc
 - **`required_deployments: previews`** means each PR head must produce a successful `previews` environment deployment
   (from `deploy-jekyll-preview-per-commit.yml`). This is why the preview pipeline must run for **every** contributor —
   including **Dependabot** (see the [Dependabot](#dependabot) notes under Secrets and environments).
-- **Required signatures** means local commits must be signed (`git config commit.gpgsign true` with a configured signing
-  key) or they will be rejected on push to a PR targeting `main`.
+- **Required signatures** applies to the commits that land on `main`. Squash merges are committed and signed by GitHub,
+  so feature-branch commits are not checked; signing them locally (`git config commit.gpgsign true`) is still good
+  practice.
 
 ---
 
@@ -526,15 +531,15 @@ A fine-grained GitHub Personal Access Token (PAT) used by the source repo's prev
 - **Scope**: only `stklug84/curveball-ventures-previews`.
 - **Permissions**: `Contents: Read and write`.
 - **Expiration**: maximum 1 year. Set a calendar reminder to rotate.
-- **Storage**: environment secret on the `previews` environment, not a repository-wide secret. This scopes its
-  availability to jobs that declare `environment: previews`.
+- **Storage**: environment secret on the `previews` environment (not a repository-wide secret), so only jobs that
+  declare `environment: previews` can read it; plus a copy in the **Dependabot** secrets store, which is not bound to an
+  environment (see [Dependabot](#dependabot)).
 
 ### Why an environment secret instead of a repo secret
 
 A repository secret is exposed to **every** workflow in the repo. An environment secret is exposed only to jobs that
-declare that environment. Combined with CODEOWNERS protection on `.github/workflows/**` (which requires the author's
-review on any workflow change), this closes the practical exfiltration paths a new contributor would otherwise have
-access to.
+declare that environment, which keeps it out of unrelated workflows. It does **not** stop a pushed branch from declaring
+the environment itself, and CODEOWNERS only gates merges into `main` — see [PAT exposure surface](#pat-exposure-surface).
 
 ### Dependabot
 
@@ -548,10 +553,13 @@ otherwise grouped Dependabot updates could never satisfy the merge gate.
   repository's **Dependabot secrets** store — *not* from Actions or environment secrets. `PREVIEWS_DEPLOY_TOKEN` is
   therefore mirrored into **both** the `previews` environment secret (for ordinary runs) and the **Dependabot** secret
   store (for Dependabot runs). Keep the two copies in sync when rotating the PAT.
+- **Risk.** A Dependabot gem update runs the preview build — `bundle install` and the new gems' code — with that PAT
+  before anyone has reviewed it. See [PAT exposure surface](#pat-exposure-surface).
 - **Production deploy.** Dependabot reaches production the normal way — its PR merges to `main`, which triggers
-  `deploy-jekyll-to-github-pages.yml`. A commented-out, opt-in `pull_request` path in that workflow can additionally run
-  a *pre-merge* production deploy scoped to Dependabot PRs; it is disabled by default because the `previews` preview
-  already covers pre-merge review.
+  `deploy-jekyll-to-github-pages.yml`. The commented-out `pull_request` path in that workflow sketches a *pre-merge*
+  production deploy for Dependabot PRs, but it does not work as it stands: a `pull_request` run uses the PR's merge ref,
+  which the `github-pages` environment (deployment branch `main` only) rejects, and allowing that ref would weaken the
+  production gate. Keep it disabled; the preview covers pre-merge review.
 
 ---
 
@@ -586,7 +594,8 @@ style) are disabled.
 
 Shared stklug84 baseline. `line-length` is a warning at 120 chars,
 indentation 2 spaces, `truthy` configured for GitHub Actions' bare `on:` key,
-`document-start` enforced (every YAML file begins with `---`).
+`document-start` reported as a warning (every YAML file should begin with `---`). CI runs yamllint without `--strict`,
+so warnings — this one and line length — do not fail the check; errors such as duplicate keys do.
 
 ### `.lycheeignore`
 
@@ -704,10 +713,12 @@ rendered from data: no per-day HTML files, no runtime `fetch`, no daily deploys.
 ### Checks on the calendar data
 
 - **Build-time check** (`_plugins/advent_check.rb`): days 1–24 exactly once in `doors` and in `layout`, only known
-  fields (with hints such as `size` → `shape`), required fields present, `timezone` a real IANA zone, link URLs that
-  start with `https://`, `http://`, `mailto:` or `/`, and a `layout` that fills the 6-, 4- and 3-column grids without
-  gaps (the check simulates the CSS grid's dense packing). Problems fail `validate / build` and the preview with one
-  `Advent:` line each; `jekyll serve` prints them and keeps serving the last good build.
+  fields (with hints such as `size` → `shape`), required fields present, `timezone` an IANA zone, `preview_host` a host
+  name, one emoji as `icon`, link URLs that start with `https://`, `http://`, `mailto:` or `/`, Markdown only in `body`
+  and `try` (they are rendered unescaped, so no raw HTML and no attribute lists other than `{: lang="…"}`), and a
+  `layout` that fills the 6-, 4- and 3-column grids without gaps (the check simulates the CSS grid's dense packing).
+  Problems fail `validate / build` and the preview with one `Advent:` line each; `jekyll serve` prints them and keeps
+  serving the last good build.
 - **`validate / yaml-lint`** lints `_data/` as well and rejects duplicate keys. YAML silently keeps the last of two
   duplicate keys, so the build-time check cannot see them.
 
@@ -751,10 +762,10 @@ It is paused at the `github-pages` environment approval gate. Open the run in Ac
 ### "I need to roll back production"
 
 - **Preferred**: revert the offending commit on `main` via a new PR. Merging the revert PR triggers a new deploy.
-- **Hot path**: re-run the most recent successful `deploy-jekyll-to-github-pages.yml` workflow run via
-  `workflow_dispatch` from the
-  previous good commit. The ruleset still applies — the workflow runs against whatever commit `main` currently points to,
-  so a true rollback still requires a revert PR.
+- **Hot path**: open the last good run of **Deploy Jekyll to GitHub Pages** in the Actions tab and choose **Re-run all
+  jobs** (possible up to 30 days after that run). A re-run builds the run's original commit, so it redeploys the
+  previous version after the usual approval. `workflow_dispatch` cannot do this: it always builds the current head of
+  `main`. Follow up with a revert PR so `main` matches what is live again.
 
 ### "I want to delete an old preview manually"
 
@@ -784,38 +795,49 @@ Check Settings → Pages in the respective repository. Re-validate the custom do
 
 ### Trust boundaries
 
-- **`main` is trusted**. The `Deploy productive` ruleset ensures every commit on `main` arrived via PR, is signed, passed
-  CodeQL/code-scanning, and was reviewed.
-- **Other branches are semi-trusted**. Anyone with write access can push. Their commits trigger the preview workflow but
-  not production.
-- **PRs from forks** (currently impossible because the repo is single-account, but applicable if it goes public): GitHub
-  does not expose secrets to fork PR workflows by default. The preview workflow would not run for fork PRs unless
-  explicitly configured otherwise.
+- **`main` is trusted**. The `Deploy productive` ruleset ensures every commit on `main` arrived via PR, passed the twelve
+  required checks (CodeQL/code scanning included) and is signed. Review means code-owner review with 0 required
+  approvals, so with a single maintainer it is self-review.
+- **Other branches are semi-trusted**. Anyone with write access can push. Their commits trigger the preview workflow —
+  which can read `PREVIEWS_DEPLOY_TOKEN`, see below — but not production.
+- **PRs from forks**: the repository is public, so forks can open PRs. `pull_request` runs from forks get a read-only
+  token and no secrets, and pushes to a fork do not trigger this repository's preview workflow, so a fork PR gets no
+  preview and cannot satisfy `required_deployments: previews` until a maintainer pushes its branch here.
 
 ### PAT exposure surface
 
-Anyone who can edit `.github/workflows/deploy-jekyll-preview-per-commit.yml` and merge that change can read
-`PREVIEWS_DEPLOY_TOKEN`.
-Defenses in depth:
+**Push access is PAT access.** The preview workflow runs on a push to any branch, using that branch's own version of the
+workflow, and the `previews` environment admits all branches without reviewers. Anyone who can push a branch can
+therefore run code that reads `PREVIEWS_DEPLOY_TOKEN`, without a PR or a merge. The same holds for code that runs during
+the build (`Gemfile`, gems, `_plugins/`): build and publish share one job, so build-time code can leave something behind
+(a background process, `$GITHUB_ENV`, `~/.gitconfig`) that picks up the token in the later push steps. Dependabot's gem
+updates run that job with the Dependabot copy of the PAT before anyone reviews them.
 
-1. **CODEOWNERS** on `.github/workflows/**` and `.github/CODEOWNERS` itself — requires code-owner review on any modification.
-2. **The `Deploy productive` ruleset** requires a PR, code-owner review, signed commits, and clean CodeQL.
-3. **Environment secret** scoping — only jobs declaring `environment: previews` can read the PAT, so a maliciously added
-   new workflow has to also declare the environment, which is more visible in review.
-4. **Fine-grained PAT** scoped to only the previews repo — even if leaked, blast radius is bounded.
+What actually bounds the risk:
+
+1. **Write access** — a single maintainer, no collaborators.
+2. **Fine-grained PAT** scoped to the previews repo only — a leak can deface `curveball-ventures.info`, not production.
+3. **Production is separate** — `github-pages` deploys only from `main`, behind the ruleset and a required reviewer.
+
+CODEOWNERS and the `Deploy productive` ruleset protect `main`, not the token. Before adding a collaborator, split the
+reusable preview workflow so that no repository code runs in the job that holds the token (see
+[Hardening upgrades](#hardening-upgrades-to-consider-later)).
 
 ### What this design does *not* protect against
 
 - A compromised author account.
 - A malicious code-owner approving their own bad PR (if approvals are raised to 1 from a collaborator).
+- A malicious release of a gem that Dependabot proposes: it runs in the preview job with the PAT before review.
 - The PAT being leaked outside GitHub (e.g. pasted into chat). Rotate immediately if suspected.
 
 ### Already in place
 
-- **CodeQL** code scanning (`codeql.yml`), enforced via the ruleset's `code_scanning` rule. Both legs analyze real
-  code: `actions` the workflows, `javascript-typescript` the advent calendar's `assets/advent/advent.js`.
-- **Strict Content-Security-Policy** on `/advent/` (`default-src 'none'; script-src 'self'; style-src 'self'`) — the
-  page has no inline scripts, styles or style attributes.
+- **CodeQL** code scanning (`codeql.yml`), enforced via the ruleset's `code_scanning` rule. All three legs analyze real
+  code: `actions` the workflows, `javascript-typescript` the advent calendar's `assets/advent/advent.js`, and `ruby` the
+  build-time check `_plugins/advent_check.rb`.
+- **Strict Content-Security-Policy** on `/advent/` (`default-src 'none'; script-src 'self'; style-src 'self'; …;
+  form-action 'none'`) — the page has no inline scripts, styles or style attributes, and the build rejects raw HTML and
+  attribute lists other than `{: lang="…"}` in door content.
 - **Required signed commits** on `main` (ruleset).
 - **Secret scanning** with **push protection**, and **Dependabot security updates** (repository settings).
 - **Actions pinned to full-length commit SHAs** (repository setting `sha_pinning_required`), with an allow-list of
@@ -823,8 +845,18 @@ Defenses in depth:
 
 ### Hardening upgrades to consider later
 
+- **Split the reusable preview workflow** (`stklug84/github-workflows`) into a build job without environment or secret
+  that uploads `_site`, and a publish job that holds the token and never checks out or runs repository code. Keep the
+  publish job's id `preview` so the required `preview / preview` context and `required_deployments` still match.
 - Replace the PAT with a **GitHub App installation token**: short-lived (~1h), auto-rotating, explicit per-repo permissions.
-- Add a **CodeQL** language pack for Ruby if non-trivial Ruby/plugins are introduced.
+- Add a Dependabot **`cooldown`** (e.g. 7 days for version updates) so a freshly published malicious gem release is not
+  pulled in on the next Monday.
+- Give the reusable production workflow **job-level permissions**: its `build` job runs gems and plugins while holding
+  `pages: write` and `id-token: write`, which only the `deploy` job needs.
+- **Retry the previews-repo push** with `git pull --rebase`: two branches publishing at once can make one preview run fail.
+- **Pin the `yamllint` and `html-validate` versions** in the reusable validate workflow; both are required checks and
+  install whatever is current.
+- Make **`codeql / Analyze (ruby)`** a required status check once it has run green.
 
 ---
 
