@@ -11,10 +11,12 @@ per-commit preview site at **[curveball-ventures.info](https://curveball-venture
 This README documents the entire deployment architecture, branching model, CI pipeline, and operational runbook. It is
 intended both as onboarding material for new contributors and as a reference for the repository author.
 
-> **Workflows are thin callers.** All build, deploy, preview, validation, and PR-comment logic lives in the central
-> reusable workflows in [`stklug84/github-workflows`](https://github.com/stklug84/github-workflows), pinned to `@v1.7.0`.
-> The workflow files in this repo only declare triggers, permissions, concurrency, and inputs/secrets, then delegate via
-> `uses:`. Behavioral details below describe what the reusable workflows do on this repo's behalf.
+> **Workflows are thin callers.** All build, deploy, preview, validation, PR-comment, and CodeQL logic lives in the
+> central reusable workflows in [`stklug84/github-workflows`](https://github.com/stklug84/github-workflows), pinned to a
+> full commit SHA with the release as a trailing comment (currently `b5573d6…  # v4.2.0`). The repository setting
+> *Require actions to be pinned to a full-length commit SHA* is on, so tag refs such as `@v4` fail at startup. The workflow
+> files in this repo only declare triggers, permissions, concurrency, and inputs/secrets, then delegate via `uses:`.
+> Behavioral details below describe what the reusable workflows do on this repo's behalf.
 
 ---
 
@@ -70,7 +72,7 @@ flowchart TD
     subgraph src["stklug84/curveball-ventures (this repo)"]
         direction TB
         srcFiles["_config.yml, _data/, index.html, advent/, assets/, CNAME"]
-        wf["`.github/workflows/ — thin callers, all @v1.7.0:
+        wf["`.github/workflows/ — thin callers, SHA-pinned to v4.2.0:
         deploy-jekyll-to-github-pages.yml
         deploy-jekyll-preview-per-commit.yml
         validate-jekyll-pages.yml
@@ -78,7 +80,7 @@ flowchart TD
         codeql.yml`"]
     end
 
-    src -- "uses: stklug84/github-workflows/…@v1.7.0" --> reusable{{Reusable workflows}}
+    src -- "uses: stklug84/github-workflows/…@SHA (v4.2.0)" --> reusable{{Reusable workflows}}
 
     reusable -->|push to main| deploy["`jekyll-deploy-pages
     build → deploy-pages
@@ -154,7 +156,7 @@ settings. HTTPS is provided automatically by GitHub Pages (Let's Encrypt) once D
 
 ```
 .
-├── _config.yml                  # Jekyll config (site title only; baseurl/url set at build time)
+├── _config.yml                  # Jekyll config (title + exclude; baseurl/url set at build time)
 ├── _data/
 │   └── advent.yml               # Advent calendar settings + content of the 24 doors
 ├── index.html                   # Production landing page (Jekyll-templated, dark-mode CSS)
@@ -168,12 +170,14 @@ settings. HTTPS is provided automatically by GitHub Pages (Let's Encrypt) once D
 │   ├── .nojekyll
 │   ├── CNAME                    # curveball-ventures.info
 │   └── index.html               # Redirect to .com
-├── Gemfile                      # Jekyll 4.3 (+ webrick) — local dev only; CI ignores it
+├── Gemfile                      # Jekyll ~> 4.3 (+ webrick); used by CI and local builds alike
+├── Gemfile.lock                 # Exact gem versions CI installs (Dependabot bundler updates)
+├── .ruby-version                # Ruby 3.3 — read by ruby/setup-ruby in CI
 ├── .github/
 │   ├── CODEOWNERS               # Auto-request review from @stklug84
 │   ├── dependabot.yml           # Grouped weekly updates: bundler + github-actions
 │   ├── pull_request_template.md # Default PR body
-│   └── workflows/               # Thin callers into stklug84/github-workflows@v1.7.0
+│   └── workflows/               # Thin callers into stklug84/github-workflows (SHA-pinned, v4.2.0)
 │       ├── deploy-jekyll-to-github-pages.yml     # Production deploy
 │       ├── deploy-jekyll-preview-per-commit.yml  # Per-commit preview deploy
 │       ├── validate-jekyll-pages.yml             # PR build + quality checks
@@ -195,11 +199,12 @@ settings. HTTPS is provided automatically by GitHub Pages (Let's Encrypt) once D
 
 Five workflows live in `.github/workflows/`. They are intentionally decoupled — each has a single responsibility — so
 failures or changes in one do not cascade. Each is a **thin caller** that `uses:` a reusable workflow from
-`stklug84/github-workflows@v1.7.0`; the caller owns only triggers, permissions, concurrency, and inputs/secrets.
+`stklug84/github-workflows`, pinned to a full commit SHA (currently `b5573d6…`, release `v4.2.0`); the caller owns only
+triggers, permissions, concurrency, and inputs/secrets. Dependabot's `github-actions` group proposes new pins.
 
 ### Production deploy (`deploy-jekyll-to-github-pages.yml`)
 
-Calls `stklug84/github-workflows/.github/workflows/jekyll-deploy-pages.yml@v1.7.0`.
+Calls `stklug84/github-workflows/.github/workflows/jekyll-deploy-pages.yml` (`v4.2.0`).
 
 **Triggers**
 
@@ -214,8 +219,9 @@ Calls `stklug84/github-workflows/.github/workflows/jekyll-deploy-pages.yml@v1.7.
 
 **What the reusable workflow does**
 
-1. **Build job**: checkout, `actions/configure-pages`, build with Bundler (the reusable workflow's own Ruby/Jekyll)
-   against repo root → `_site/`, upload artifact.
+1. **Build job**: checkout, `ruby/setup-ruby` with the Ruby from `.ruby-version` and a Bundler cache built from this
+   repo's `Gemfile.lock`, `actions/configure-pages`, then `bundle exec jekyll build` (`JEKYLL_ENV=production`) against
+   the repo root → `_site/`, upload the Pages artifact.
 2. **Deploy job**: `actions/deploy-pages` publishes the artifact under `environment: github-pages`, so the GitHub-managed
    `github-pages` environment gates the deploy.
 
@@ -223,6 +229,7 @@ Calls `stklug84/github-workflows/.github/workflows/jekyll-deploy-pages.yml@v1.7.
 The `github-pages` environment is configured (manually, in repo settings) with:
 
 - **Required reviewer**: `@stklug84` — every production deploy pauses for explicit approval.
+- **Wait timer**: 1 minute — the deploy job cannot start earlier, even once approved.
 - **Deployment branches**: `main` only.
 
 This means even an accidental merge into `main` cannot reach the live site without a deliberate human click. The
@@ -234,7 +241,7 @@ queue rather than cancel; the most recent build wins, but neither is interrupted
 
 ### Preview deploy (`deploy-jekyll-preview-per-commit.yml`)
 
-Calls `stklug84/github-workflows/.github/workflows/jekyll-deploy-preview.yml@v1.7.0`.
+Calls `stklug84/github-workflows/.github/workflows/jekyll-deploy-preview.yml` (`v4.2.0`).
 
 **Triggers**
 
@@ -279,7 +286,7 @@ href="/assets/favicon.svg">` (resolving to the previews-repo root, returning 404
 
 ### PR validation (`validate-jekyll-pages.yml`)
 
-Calls `stklug84/github-workflows/.github/workflows/jekyll-validate-pages.yml@v1.7.0`.
+Calls `stklug84/github-workflows/.github/workflows/jekyll-validate-pages.yml` (`v4.2.0`).
 
 **Triggers**
 
@@ -298,20 +305,21 @@ Calls `stklug84/github-workflows/.github/workflows/jekyll-validate-pages.yml@v1.
 | `build` | Builds the Jekyll site exactly as production would; uploads `_site/` artifact. |
 | `html-validate` | Runs `html-validate` against `_site/**/*.html` using `.htmlvalidate.json`. |
 | `link-check` | Runs `lychee` against `_site/` with caching to detect broken internal/external links. Honors `.lycheeignore`. |
-| `spell-check` | Runs `cspell` against tracked text files using `.cspell.json`. |
+| `spell-check` | Runs `cspell` (`cspell-action`) against all files except dot-files/dot-dirs, using `.cspell.json`. |
 | `yaml-lint` | `yamllint -c .yamllint.yml .github/ _config.yml`. |
 | `actions-lint` | `actionlint` against `.github/workflows/*.yml`. Catches workflow syntax errors and shellcheck issues in `run:` blocks. |
 | `markdown-lint` | `markdownlint-cli2` against `**/*.md`. |
 
 **Required merge gates**
 As of reusable-workflow `v1.7.0` the quality checks dropped `continue-on-error`, so **every check reports a real
-pass/fail status**. This repo's `Deploy productive` ruleset now lists **all seven `validate / *` contexts** (plus
-`CodeQL` and both `Analyze (...)` legs) as **required status checks** with a strict up-to-date policy, so any red check
-**blocks the merge** (see [Governance](#governance-the-deploy-productive-ruleset)).
+pass/fail status**. This repo's `Deploy productive` ruleset lists **all seven `validate / *` contexts** (plus `CodeQL`,
+both `codeql / Analyze (...)` legs, `preview / preview` and `comment / comment`) as **required status checks** with a
+strict up-to-date policy, so any red check **blocks the merge** (see
+[Governance](#governance-the-deploy-productive-ruleset)).
 
 ### PR preview comment (`pr-preview-comment.yml`)
 
-Calls `stklug84/github-workflows/.github/workflows/misc-pr-preview-comment.yml@v1.7.0`.
+Calls `stklug84/github-workflows/.github/workflows/misc-pr-preview-comment.yml` (`v4.2.0`).
 
 **Triggers**
 
@@ -344,8 +352,8 @@ the latest commit.
 
 ### Code scanning (`codeql.yml`)
 
-Unlike the other four, this workflow is **self-contained** (modeled on
-`stklug84/github-workflows/.github/workflows/codeql.yml`), not a reusable-workflow caller.
+Calls `stklug84/github-workflows/.github/workflows/repo-codeql.yml` (`v4.2.0`). Since PR #34 it is a thin caller like the
+other four; the checkout/init/analyze steps used to be hand-copied here.
 
 **Triggers**
 
@@ -353,17 +361,21 @@ Unlike the other four, this workflow is **self-contained** (modeled on
 - `push` to `main`
 - `schedule`: weekly (`cron: '45 5 * * 1'`) to pick up newly released queries.
 
-**What it does**
+**Caller config**
 
-- `permissions: contents: read` at the top; the analyze job adds `security-events: write`, `actions: read`.
-- `concurrency: codeql-${{ github.workflow }}-${{ github.ref }}` with `cancel-in-progress: true`.
-- Matrix over two languages: `actions` and `javascript-typescript`.
+- `permissions: contents: read` at the top; the `codeql` job grants `security-events: write`, `contents: read`,
+  `actions: read`.
+- Input: `languages: '["actions", "javascript-typescript"]'`. No concurrency group.
+
+**What the reusable workflow does**
+
+- One `Analyze (<language>)` job per entry of `languages`, reported as `codeql / Analyze (…)`:
   - `actions` analyzes the workflow files themselves (expression injection, excessive permissions, untrusted checkout,
     artifact/cache poisoning, …).
   - `javascript-typescript` analyzes the site's only script, `assets/advent/advent.js` (the
     [advent calendar](#advent-calendar)); before that it was a clean no-op.
-- `github/codeql-action/init@v4` with `build-mode: none` and `queries: security-extended`, then
-  `github/codeql-action/analyze@v4`.
+- `github/codeql-action/init` with `build-mode: none` and `queries: security-extended`, then
+  `github/codeql-action/analyze`; results go to code scanning, which reports the aggregate `CodeQL` check.
 
 CodeQL is **part of the governance ruleset** via its `code_scanning` rule (see below), so a failing analysis blocks the
 production deploy path.
@@ -414,7 +426,7 @@ production deploy path.
 ### Merge strategy
 
 **Squash merge** is the only enabled strategy in repository settings. Each PR becomes one commit on `main`, named after
-the PR title. Consequences:
+the PR title (GitHub uses the commit's own title when the PR has a single commit). Consequences:
 
 - `main` history is linear and clean.
 - The commit on `main` has a **different SHA** than the last commit on the feature branch. The `.info/<sha>/` preview
@@ -432,7 +444,8 @@ dedicated [Governance](#governance-the-deploy-productive-ruleset) section for th
 In **Settings → General → Pull Requests**:
 
 - ❌ Allow merge commits
-- ✅ Allow squash merging — default commit title: PR title; default message: PR description
+- ✅ Allow squash merging — default commit message: GitHub's *Default message* (PR title plus the commit messages;
+  a single-commit PR keeps that commit's title and message)
 - ❌ Allow rebase merging
 - ✅ Automatically delete head branches after merge
 
@@ -448,12 +461,12 @@ This ruleset mirrors the equivalent `Deploy productive` ruleset in `stklug84/skc
 
 | Rule | Effect |
 |---|---|
-| `pull_request` | Changes can only land on `main` via a pull request (code-owner review required; 0 required approvals). |
+| `pull_request` | Changes can only land on `main` via a pull request (code-owner review required; 0 required approvals; stale reviews dismissed on push). |
 | `creation` / `deletion` | The branch cannot be recreated or deleted out-of-band. |
 | `non_fast_forward` | No force-pushes / history rewrites on `main`. |
 | `required_linear_history` | Merge commits are rejected — squash only (matches repo merge settings). |
 | `required_signatures` | Every commit on `main` must be **signed** (verified GPG/SSH/S-MIME). |
-| `required_status_checks` | All ten contexts below must pass (strict: branch must be up to date). |
+| `required_status_checks` | All twelve contexts below must pass (strict: branch must be up to date). |
 | `required_deployments` | The **`previews`** environment deployment must succeed — every PR head must have a published preview. |
 | `code_scanning` | **CodeQL** results must be clean (`high_or_higher` security alerts; `errors_and_warnings`). |
 | `code_quality` | Code-quality gate must pass (severity: warnings). |
@@ -469,9 +482,11 @@ This ruleset mirrors the equivalent `Deploy productive` ruleset in `stklug84/skc
 | `validate / yaml-lint` | `validate-jekyll-pages.yml` |
 | `validate / actions-lint` | `validate-jekyll-pages.yml` |
 | `validate / markdown-lint` | `validate-jekyll-pages.yml` |
-| `CodeQL` | `codeql.yml` (aggregate) |
-| `Analyze (actions)` | `codeql.yml` |
-| `Analyze (javascript-typescript)` | `codeql.yml` |
+| `codeql / Analyze (actions)` | `codeql.yml` |
+| `codeql / Analyze (javascript-typescript)` | `codeql.yml` |
+| `CodeQL` | Code scanning (aggregate of the results `codeql.yml` uploads) |
+| `preview / preview` | `deploy-jekyll-preview-per-commit.yml` |
+| `comment / comment` | `pr-preview-comment.yml` |
 
 **Notes**
 
@@ -491,7 +506,7 @@ This ruleset mirrors the equivalent `Deploy productive` ruleset in `stklug84/skc
 
 | Environment | Purpose | Branches | Reviewers | Secrets |
 |---|---|---|---|---|
-| `github-pages` | Production deploy to `.com` | `main` only | `@stklug84` (required) | none (uses `GITHUB_TOKEN`) |
+| `github-pages` | Production deploy to `.com` | `main` only | `@stklug84` (required), 1-minute wait timer | none (uses `GITHUB_TOKEN`) |
 | `previews` | Per-commit preview deploy to `.info` | All branches | none | `PREVIEWS_DEPLOY_TOKEN` |
 
 The `github-pages` environment is auto-created by the `actions/deploy-pages` action. Configure required reviewers and
@@ -594,15 +609,14 @@ Grouped weekly version updates (Monday 06:00 Europe/Berlin), one PR per ecosyste
 
 ### Prerequisites
 
-- Ruby ≥ 3.1 with Bundler (only if you want to run Jekyll locally; the CI uses `actions/jekyll-build-pages` which
-  provides its own Ruby and Jekyll).
+- Ruby 3.3 (`.ruby-version`, the version CI builds with) and Bundler — only needed to run Jekyll locally.
 - Git.
 
 ### Build the site locally
 
-A `Gemfile` is checked in (Jekyll 4.3 + `webrick`, built with Bundler so we control the Jekyll version directly). The CI
-build uses `actions/jekyll-build-pages` and does not consume this `Gemfile`; it exists for local development. To preview
-locally:
+The `Gemfile` (Jekyll `~> 4.3` + `webrick`) and `Gemfile.lock` (currently Jekyll 4.4.1) drive **both** CI and local
+builds: the reusable workflows run `ruby/setup-ruby` with the Ruby from `.ruby-version`, install the locked gems with
+Bundler, then `bundle exec jekyll build`. A local build therefore matches production. To preview locally:
 
 ```bash
 bundle install
@@ -784,11 +798,13 @@ Defenses in depth:
 - **Strict Content-Security-Policy** on `/advent/` (`default-src 'none'; script-src 'self'; style-src 'self'`) — the
   page has no inline scripts, styles or style attributes.
 - **Required signed commits** on `main` (ruleset).
+- **Secret scanning** with **push protection**, and **Dependabot security updates** (repository settings).
+- **Actions pinned to full-length commit SHAs** (repository setting `sha_pinning_required`), with an allow-list of
+  selected actions.
 
 ### Hardening upgrades to consider later
 
 - Replace the PAT with a **GitHub App installation token**: short-lived (~1h), auto-rotating, explicit per-repo permissions.
-- Enable **secret scanning** and **push protection** in the repo.
 - Add a **CodeQL** language pack for Ruby if non-trivial Ruby/plugins are introduced.
 
 ---
@@ -859,11 +875,16 @@ Both pushes target the same `<short-sha>/` folder. The first push deploys, the s
 skips the commit (`git diff --cached --quiet && exit 0`). The preview reflects whichever ran first; both branches' PR
 comments point to the same valid URL.
 
-### Why is the `.com` build's `_config.yml` minimal (just `title:`)?
+### Why is the `.com` build's `_config.yml` minimal (just `title:` and `exclude:`)?
 
 The production deploy serves the site at the apex of `curveball-ventures.com`, so `baseurl` is empty and `url` would
-only matter for absolute URL helpers (which the current page doesn't use). The preview workflow adds those keys at build
+only matter for absolute URL helpers (which the pages don't use). The preview workflow appends those keys at build
 time. Keeping `_config.yml` minimal avoids confusion about whether values apply to prod, preview, or both.
+
+`exclude:` keeps `README.md`, `CONTRIBUTING.md` and the local `preview/` checkout out of `_site/`; without it Jekyll
+copies the Markdown files verbatim and publishes them at `curveball-ventures.com/README.md`. Jekyll appends its own
+defaults (`Gemfile`, `vendor/bundle/`, `node_modules/`, …) to the list. Because these files are no longer in `_site/`,
+`link-check` no longer checks the links inside them.
 
 ### How do I add a new linter to the PR pipeline?
 
@@ -872,7 +893,8 @@ linter is added there, not in this repo:
 
 1. Add the check job to the reusable workflow in `stklug84/github-workflows`; release a new tag.
 2. Add the linter's config file at this repo's root if it needs one.
-3. Bump the `@v…` ref in `validate-jekyll-pages.yml` (Dependabot's `github-actions` group will also offer this).
+3. Bump the SHA pin and its `# vX.Y.Z` comment in `validate-jekyll-pages.yml` (Dependabot's `github-actions` group opens
+   that PR on its weekly run).
 4. Open a PR, verify the new check runs.
 5. Optionally promote it to a required gate by adding its context to the `Deploy productive` ruleset.
 
@@ -895,7 +917,8 @@ linter is added there, not in this repo:
 - `.github/workflows/codeql.yml` — CodeQL code scanning
 - `.github/dependabot.yml` — grouped weekly updates (bundler + github-actions)
 - `.github/CODEOWNERS` — review routing
-- `_config.yml` — Jekyll site config (title only)
+- `_config.yml` — Jekyll site config (title + exclude)
+- `Gemfile`, `Gemfile.lock`, `.ruby-version` — the Ruby/Jekyll toolchain for CI and local builds
 - `index.html` — production landing page
 - `_data/advent.yml` — advent calendar content; `advent/index.html` renders it at `/advent/`
 
@@ -918,9 +941,11 @@ cd preview && git pull && cd ..
 ### Maintenance calendar
 
 - **PAT rotation**: ~2 weeks before `PREVIEWS_DEPLOY_TOKEN` expires (max 1 year). GitHub emails reminders.
-- **Dependabot PRs**: weekly (Monday), grouped per ecosystem; merge after `validate / build` and CodeQL pass.
-- **Reusable-workflow bumps**: review `github-workflows@vX.Y.Z` bumps from Dependabot's `github-actions` group.
-- **Lint check review**: revisit the quality checks quarterly; promote stable ones to ruleset-required.
+- **Dependabot PRs**: weekly (Monday), grouped per ecosystem; once all twelve required checks pass, approve as code
+  owner, squash-merge, then approve the `github-pages` deploy.
+- **Reusable-workflow bumps**: review the `github-workflows` SHA-pin bumps (`# vX.Y.Z` comments) from Dependabot's
+  `github-actions` group — compare the upstream diff before approving.
+- **Lint check review**: revisit the linter configs quarterly (all seven checks are already ruleset-required).
 
 ---
 

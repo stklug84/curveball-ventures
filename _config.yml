@@ -1,2 +1,10 @@
 ---
 title: Curveball Ventures
+
+# Repository docs and the local checkout of the previews repo are not part
+# of the website. Jekyll appends its default excludes (Gemfile,
+# vendor/bundle/, node_modules/, ...) to this list.
+exclude:
+  - README.md
+  - CONTRIBUTING.md
+  - preview/
