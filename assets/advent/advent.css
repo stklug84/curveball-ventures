@@ -1,0 +1,672 @@
+/*
+ * Advent calendar styles for /advent/.
+ *
+ * Palette from the MN monogram (purple #5B2C8F, gold #9A7B1A) on a night
+ * sky. The snow is drawn by CSS gradients on two pseudo-elements and moved
+ * with transforms only; nothing animates for prefers-reduced-motion. There
+ * are no inline styles anywhere, which keeps the page's CSP strict
+ * (style-src 'self').
+ */
+
+:root {
+  color-scheme: dark;
+  --mn-purple: #5b2c8f;
+  --mn-purple-deep: #3e1c66;
+  --mn-gold: #9a7b1a;
+  --mn-gold-tint: #fbf3d9;
+  --mn-ink: #241539;
+  --night: #140a24;
+  --night-high: #241539;
+  --gold: #e2c66b;
+  --text: #f6f1fb;
+  --text-muted: #cbbfdc;
+  --radius: 0.9rem;
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--night);
+  scrollbar-gutter: stable;
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+  font-family: var(--font-text);
+  line-height: 1.55;
+  color: var(--text);
+}
+
+a {
+  color: var(--gold);
+  text-underline-offset: 0.2em;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Night sky with stars and falling snow (decorative) ---------------- */
+
+.advent-sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 18%, rgb(255 255 255 / 0.7) 0 1px, transparent 2px),
+    radial-gradient(circle at 78% 12%, rgb(255 255 255 / 0.6) 0 1px, transparent 2px),
+    radial-gradient(circle at 64% 32%, rgb(226 198 107 / 0.7) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 28% 44%, rgb(255 255 255 / 0.5) 0 1px, transparent 2px),
+    radial-gradient(circle at 90% 58%, rgb(255 255 255 / 0.5) 0 1px, transparent 2px),
+    radial-gradient(ellipse at 50% -10%, rgb(91 44 143 / 0.65), transparent 65%),
+    linear-gradient(180deg, var(--night-high) 0%, var(--night) 100%);
+}
+
+.advent-sky::before,
+.advent-sky::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--tile)) 0 0;
+  background-size: var(--tile) var(--tile);
+  animation: advent-snow var(--duration) linear infinite;
+  will-change: transform;
+}
+
+.advent-sky::before {
+  --tile: 220px;
+  --duration: 16s;
+  background-image:
+    radial-gradient(circle at 20px 30px, rgb(255 255 255 / 0.9) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 120px 80px, rgb(255 255 255 / 0.7) 0 1px, transparent 2px),
+    radial-gradient(circle at 70px 150px, rgb(226 198 107 / 0.8) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 190px 190px, rgb(255 255 255 / 0.8) 0 1px, transparent 2px),
+    radial-gradient(circle at 160px 20px, rgb(255 255 255 / 0.6) 0 1px, transparent 2px);
+}
+
+.advent-sky::after {
+  --tile: 340px;
+  --duration: 26s;
+  opacity: 0.7;
+  background-image:
+    radial-gradient(circle at 60px 60px, rgb(255 255 255 / 0.85) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 250px 140px, rgb(255 255 255 / 0.75) 0 2px, transparent 3px),
+    radial-gradient(circle at 150px 290px, rgb(226 198 107 / 0.75) 0 2.5px, transparent 3.5px);
+}
+
+/* Moving by exactly one tile keeps the repeating pattern seamless. */
+@keyframes advent-snow {
+  to {
+    transform: translate3d(0, var(--tile), 0);
+  }
+}
+
+/* ---- Page frame ------------------------------------------------------- */
+
+.advent-ribbon {
+  margin: 0;
+  padding: 0.55rem 1rem;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--mn-ink);
+  background: var(--gold);
+}
+
+.advent-ribbon code {
+  font-size: 0.95em;
+}
+
+.advent-main {
+  container: advent / inline-size;
+  max-inline-size: 62rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 5vw, 3.5rem) clamp(1rem, 4vw, 2rem) 1.5rem;
+}
+
+.advent-header {
+  margin-block-end: clamp(1.5rem, 4vw, 2.75rem);
+  text-align: center;
+}
+
+.advent-eyebrow {
+  margin: 0 0 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 6.5vw, 3.75rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.advent-lead {
+  max-inline-size: 38rem;
+  margin: 1rem auto 0;
+  font-size: clamp(1rem, 2.4vw, 1.15rem);
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+.advent-status {
+  display: inline-block;
+  margin: 1.4rem 0 0;
+  padding: 0.45rem 1.1rem;
+  border: 1px solid rgb(226 198 107 / 0.45);
+  border-radius: 1.4rem;
+  text-wrap: balance;
+  font-size: 0.95rem;
+  color: var(--gold);
+  background: rgb(20 10 36 / 0.6);
+}
+
+.advent-noscript {
+  margin: 0 0 1.5rem;
+  text-align: center;
+  color: var(--gold);
+}
+
+.advent-footer {
+  padding: 1.5rem 1rem 3rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* ---- Door grid: 36 cells -> 3x12, 4x9 or 6x6 without gaps -------------- */
+
+.advent-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  gap: clamp(0.5rem, 1.6vw, 0.95rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container advent (min-width: 22rem) {
+  .advent-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container advent (min-width: 40rem) {
+  .advent-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.advent-grid__item {
+  display: grid;
+  aspect-ratio: 1;
+}
+
+.advent-grid__item--wide,
+.advent-grid__item--tall,
+.advent-grid__item--big {
+  aspect-ratio: auto;
+}
+
+.advent-grid__item--wide {
+  grid-column: span 2;
+}
+
+.advent-grid__item--tall {
+  grid-row: span 2;
+}
+
+.advent-grid__item--big {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+/* ---- Doors ------------------------------------------------------------ */
+
+.door {
+  --door-face: linear-gradient(150deg, var(--mn-purple) 0%, var(--mn-purple-deep) 100%);
+
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0.5rem;
+  overflow: hidden;
+  border: 2px solid rgb(226 198 107 / 0.55);
+  border-radius: var(--radius);
+  font: 600 clamp(1.4rem, 4.2cqi, 2.3rem) / 1 var(--font-display);
+  color: var(--gold);
+  background: var(--door-face);
+  box-shadow:
+    0 0.6rem 1.2rem rgb(0 0 0 / 0.35),
+    inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+/* Variety without per-door classes: ribbons and dotted wrapping paper.
+   :where() keeps the specificity low so the opened state always wins. */
+.advent-grid__item:where(:nth-child(3n + 2)) .door {
+  --door-face:
+    linear-gradient(90deg, transparent 44%, rgb(226 198 107 / 0.35) 44% 56%, transparent 56%),
+    linear-gradient(0deg, transparent 44%, rgb(226 198 107 / 0.35) 44% 56%, transparent 56%),
+    linear-gradient(150deg, var(--mn-purple) 0%, var(--mn-purple-deep) 100%);
+}
+
+.advent-grid__item:where(:nth-child(4n + 3)) .door {
+  --door-face:
+    radial-gradient(circle, rgb(255 255 255 / 0.13) 0 1.5px, transparent 2.5px) 0 0 / 16px 16px,
+    linear-gradient(150deg, #6b3aa3 0%, var(--mn-purple-deep) 100%);
+}
+
+.advent-grid__item--big .door {
+  font-size: clamp(2.4rem, 9cqi, 4.5rem);
+}
+
+.door:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 1rem 1.8rem rgb(0 0 0 / 0.45),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.door__number {
+  position: relative;
+  z-index: 1;
+  padding: 0.12em 0.32em;
+  border-radius: 0.4em;
+  background: rgb(20 10 36 / 0.4);
+  text-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
+}
+
+.door[aria-disabled="false"] {
+  border-color: rgb(226 198 107 / 0.85);
+}
+
+.door__icon {
+  display: none;
+}
+
+/* Locked: a dark veil over the face (keeps the purple hue, unlike a filter). */
+.door[aria-disabled="true"] {
+  cursor: not-allowed;
+  border-color: rgb(226 198 107 / 0.3);
+  color: rgb(226 198 107 / 0.75);
+  box-shadow:
+    0 0.6rem 1.2rem rgb(0 0 0 / 0.3),
+    inset 0 0 0 100vmax rgb(16 7 30 / 0.36);
+}
+
+.door[aria-disabled="true"]:hover {
+  transform: none;
+}
+
+.door[aria-disabled="true"]::after {
+  content: "🔒" / "";
+  position: absolute;
+  inset-block-end: 0.35rem;
+  inset-inline-end: 0.45rem;
+  font: 0.75rem / 1 var(--font-text);
+  opacity: 0.75;
+}
+
+.door.is-today {
+  border-color: var(--gold);
+  animation: advent-glow 2.4s ease-in-out infinite;
+}
+
+.door.is-today::before {
+  content: "Heute" / "";
+  position: absolute;
+  inset-block-start: 0.4rem;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font: 700 0.62rem / 1.5 var(--font-text);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mn-ink);
+  background: var(--gold);
+}
+
+@keyframes advent-glow {
+  50% {
+    box-shadow:
+      0 0 0 4px rgb(226 198 107 / 0.35),
+      0 0 2.2rem rgb(226 198 107 / 0.5);
+  }
+}
+
+.door.is-opened {
+  --door-face: linear-gradient(150deg, var(--mn-gold-tint) 0%, #f0dfa8 100%);
+
+  border-color: var(--mn-gold);
+  color: var(--mn-purple);
+}
+
+.door.is-opened .door__icon {
+  display: block;
+  font-family: var(--font-text);
+  font-size: 1.35em;
+  line-height: 1;
+}
+
+.door.is-opened .door__number {
+  position: absolute;
+  inset-block-end: 0.35rem;
+  inset-inline-start: 0.4rem;
+  font-size: max(0.85rem, 0.4em);
+  color: var(--mn-purple);
+  background: none;
+  text-shadow: none;
+}
+
+/* ---- Door dialog -------------------------------------------------------- */
+
+.door-dialog {
+  inline-size: min(34rem, 100% - 2rem);
+  max-block-size: min(46rem, 100dvh - 2rem);
+  padding: clamp(1.25rem, 4vw, 2rem);
+  overflow: auto;
+  border: 1px solid rgb(226 198 107 / 0.5);
+  border-radius: 1.25rem;
+  color: var(--text);
+  background: linear-gradient(180deg, #2a1745 0%, #1a0d2e 100%);
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.6);
+  opacity: 0;
+  translate: 0 1rem;
+  scale: 0.98;
+  transition:
+    opacity 0.25s ease,
+    translate 0.25s ease,
+    scale 0.25s ease,
+    overlay 0.25s ease allow-discrete,
+    display 0.25s ease allow-discrete;
+}
+
+.door-dialog[open] {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+}
+
+@starting-style {
+  .door-dialog[open] {
+    opacity: 0;
+    translate: 0 1rem;
+    scale: 0.98;
+  }
+}
+
+.door-dialog::backdrop {
+  background: rgb(10 4 20 / 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.door-dialog__close-form {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  block-size: 0;
+}
+
+.door-dialog__close {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  margin: -0.5rem -0.5rem 0 0;
+  border: 1px solid rgb(226 198 107 / 0.5);
+  border-radius: 50%;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--text);
+  background: rgb(20 10 36 / 0.8);
+  cursor: pointer;
+}
+
+.door-dialog__close:hover {
+  background: var(--mn-purple);
+}
+
+.door-dialog__kicker {
+  margin: 0;
+  padding-inline-end: 2.5rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.door-dialog__title {
+  margin: 0.35rem 0 1rem;
+  padding-inline-end: 2rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 4.5vw, 2.05rem);
+  font-weight: 600;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.door-dialog__icon {
+  margin: 0 0 0.5rem;
+  font-size: 2.75rem;
+  line-height: 1;
+}
+
+.door-dialog__body p {
+  margin: 0 0 0.9rem;
+  text-wrap: pretty;
+}
+
+.door-dialog__body em {
+  color: #f3e3ae;
+}
+
+.door-dialog__body blockquote {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0 0.6rem 1rem;
+  border-inline-start: 3px solid var(--gold);
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-style: italic;
+  color: var(--text);
+}
+
+.door-dialog__body blockquote p {
+  margin: 0;
+}
+
+.door-dialog__body a {
+  font-weight: 600;
+  color: var(--gold);
+}
+
+/* Links that advent.js opens in a new tab: a decorative arrow (silent for
+   screen readers, which get a visually hidden hint instead). */
+.door-dialog__body a[target="_blank"]::after {
+  content: "\2197" / "";
+  margin-inline-start: 0.2em;
+  font-size: 0.85em;
+}
+
+.door-dialog__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.door-dialog__body .door-dialog__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--mn-ink);
+  background: var(--gold);
+  box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 0.3);
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.door-dialog__body .door-dialog__link:hover {
+  background: #edd68a;
+  transform: translateY(-1px);
+}
+
+.door-dialog__try,
+.door-dialog__word {
+  margin-block-start: 1.1rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 0.9rem;
+}
+
+.door-dialog__try {
+  border: 1px solid rgb(226 198 107 / 0.35);
+  background: rgb(91 44 143 / 0.45);
+}
+
+.door-dialog__word {
+  color: var(--mn-ink);
+  background: var(--mn-gold-tint);
+}
+
+.door-dialog__try h3,
+.door-dialog__word h3 {
+  margin: 0 0 0.35rem;
+  font: 700 0.72rem / 1.4 var(--font-text);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.door-dialog__word h3 {
+  color: var(--mn-purple);
+}
+
+.door-dialog__try p,
+.door-dialog__word p {
+  margin: 0;
+}
+
+.door-dialog__word .door-dialog__word-de {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--mn-purple);
+}
+
+.door-dialog__word .door-dialog__word-example {
+  margin-block-start: 0.3rem;
+  font-style: italic;
+}
+
+.door-dialog__word em {
+  color: inherit;
+}
+
+/* ---- Toast for locked doors -------------------------------------------- */
+
+.advent-toast {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  z-index: 10;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 2rem);
+  margin: 0 auto;
+  padding: 0.7rem 1.2rem;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--mn-ink);
+  background: var(--mn-gold-tint);
+  box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 0.45);
+  transition:
+    opacity 0.2s ease,
+    translate 0.2s ease;
+}
+
+.advent-toast:empty {
+  opacity: 0;
+  translate: 0 0.5rem;
+  pointer-events: none;
+}
+
+/* ---- User preferences --------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .advent-sky::before,
+  .advent-sky::after {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .door {
+    border: 2px solid ButtonText;
+  }
+
+  .door[aria-disabled="true"] {
+    border-style: dashed;
+  }
+
+  .door.is-today {
+    outline: 3px solid Highlight;
+  }
+}

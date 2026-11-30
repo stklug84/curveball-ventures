@@ -11,9 +11,8 @@
 #   This caller owns the trigger, permissions, and concurrency.
 #
 #   As of v1.7.0 every quality check reports real pass/fail status (no
-#   continue-on-error). This repo's ruleset does not require them, so
-#   they are informational here; `validate / build` is the primary
-#   signal.
+#   continue-on-error), and the Deploy productive ruleset requires all
+#   seven `validate / *` contexts, so each check is a merge gate.
 # ---
 name: Validate Jekyll Pages
 

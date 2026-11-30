@@ -12,11 +12,11 @@ request.
 
 ## Prerequisites
 
-- **Ruby** ≥ 3.1 with **Bundler** (for running the site locally)
+- **Ruby** 3.3 (see `.ruby-version`) with **Bundler** (for running the site locally)
 - **Git**
 
-CI builds the site with `actions/jekyll-build-pages`, which provides its own Ruby and Jekyll. The `Gemfile` exists so
-you can build and preview locally.
+CI builds the site with Bundler from the same `Gemfile.lock` and `.ruby-version`, so a local build matches what goes
+live.
 
 ## Local setup and preview
 
@@ -29,7 +29,7 @@ Open `http://localhost:4000/` to preview your changes with live reload.
 
 ## Branching model
 
-- Branch from `main`. Direct pushes to `main` are blocked by branch protection.
+- Branch from `main`. Direct pushes to `main` are blocked by the `Deploy productive` ruleset.
 - Name branches by intent: `feat/...`, `fix/...`, `chore/...`, `docs/...`.
 
 ```bash
@@ -54,7 +54,8 @@ git checkout -b feat/your-change
 
 3. Open a pull request against `main`. A bot posts a sticky comment with the preview URL, and CI runs automatically.
 4. Iterate by pushing more commits — the preview and CI re-run, and the sticky comment updates to the latest commit.
-5. Once the required `build` check is green and the change is approved, **squash-merge**. The branch is deleted automatically.
+5. Once all required checks are green and the code owner has approved, **squash-merge**. The branch is deleted
+   automatically.
 
 Merging to `main` queues a production deploy that pauses for manual approval before going live.
 
@@ -66,11 +67,13 @@ Merging to `main` queues a production deploy that pauses for manual approval bef
 
 ## Continuous integration checks
 
-The `pr-validate` workflow runs on every pull request:
+Every pull request to `main` runs these checks, and the `Deploy productive` ruleset requires **all** of them — a red
+check blocks the merge:
 
-- **`build`** — required. The pull request cannot merge until this passes.
-- **`html-validate`, `link-check`, `spell-check`, `yaml-lint`, `actions-lint`, `markdown-lint`** — advisory. They do not
-  block merging, but please try to keep them green.
+- **`validate / build`, `html-validate`, `link-check`, `spell-check`, `yaml-lint`, `actions-lint`, `markdown-lint`** —
+  from `validate-jekyll-pages.yml`.
+- **`codeql / Analyze (actions)`, `codeql / Analyze (javascript-typescript)` and `CodeQL`** — code scanning.
+- **`preview / preview`** and **`comment / comment`** — the per-commit preview and its sticky PR comment.
 
 ## Running linters locally (optional)
 
@@ -95,7 +98,8 @@ actionlint
 ## Spell check
 
 If the spell checker flags a legitimate term (a name, brand, or technical word), add it to the `words` list in
-`.cspell.json` rather than rewording the content.
+`.cspell.json` rather than rewording the content. German and Swahili words of the advent calendar go into
+`.cspell/advent-words.txt`.
 
 ## Adding a new linter
 
