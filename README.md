@@ -690,7 +690,11 @@ rendered from data: no per-day HTML files, no runtime `fetch`, no daily deploys.
 1. Edit the door in `_data/advent.yml` (`title`, `body`, `try`, `word`). `body` and `try` are Markdown; mark German or
    Swahili sentences for screen readers with a kramdown attribute list, e.g. `*Frohe Weihnachten*{: lang="de"}`.
 2. Add new German/Swahili words to `.cspell/advent-words.txt` — `spell-check` is a required merge gate.
-3. Prefer content without external links: `link-check` is a required gate as well, and a flaky host blocks merges.
+3. Add links as Markdown in `body`/`try` (`[text](https://…)`) or as a `links:` list (`url`, `label`) that renders as
+   buttons below the text. Links to other sites open in a new tab (announced to screen readers); anything but `http(s)`
+   and `mailto` is dropped. `link-check` is a required gate and checks the links of **every** door on each PR, opened
+   or not, so prefer stable URLs and add a regex to `.lycheeignore` for hosts that block link checkers. Never link this
+   repository: it holds every door.
 4. Open a PR and click through every door in the preview.
 
 To reuse the calendar next year, bump `year` and rewrite the doors. Keep the `shape`s (3 `big`, 2 `wide`, 1 `tall`) or
@@ -703,6 +707,7 @@ adjust `layout` so the grid still packs into 36 cells (6×6, 4×9, 3×12) withou
   every production deploy waits for the `github-pages` approval: 24 approvals in December.
 - **Strict CSP.** Content is cloned from `<template>` elements and text is set with `textContent`; there are no inline
   scripts, styles or style attributes, so the page can send `default-src 'none'; script-src 'self'; style-src 'self'`.
+  Door links are limited to `http(s)` and `mailto`; a `javascript:` link would also be blocked by that policy.
 - **Accessibility.** Native `<dialog>` with `showModal()` (focus trap, Esc, focus return), locked doors that stay
   focusable and announce when they open, a polite live region, `lang` on German/Swahili text, and no animation under
   `prefers-reduced-motion`.

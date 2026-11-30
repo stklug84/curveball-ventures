@@ -19,6 +19,15 @@
 #     title       dialog heading; title_lang if it is not English
 #     body        Markdown. Mark German/Swahili sentences for screen
 #                 readers with a kramdown IAL: {: lang="de"}
+#     links       optional list of buttons below the body:
+#                   - url: https://example.org/
+#                     label: What the button says
+#                 Markdown links ([text](url)) work in body and try too.
+#                 Links to other sites open in a new tab; only http(s)
+#                 and mailto links are kept. link-check (a required
+#                 gate) checks every door's links on each PR, so prefer
+#                 stable URLs. Never link this repository: it holds
+#                 every door.
 #     try         optional Markdown: a five-minute challenge
 #     word        German word of the day: de, en, optional example
 #
@@ -145,6 +154,9 @@ doors:
       candles to an old wagon wheel — small red ones for the weekdays, big white ones for the Sundays —
       so that the children in his care could count the days until Christmas. Today four candles are
       enough: one more is lit every Sunday.
+    links:
+      - url: https://de.wikipedia.org/wiki/Adventskranz
+        label: Read about the Adventskranz (in German)
     try: Light two candles tonight — and enjoy whatever Nikolaus left in your shoe.
     word:
       de: der Adventskranz
@@ -158,7 +170,7 @@ doors:
     body: |
       Solution Architects make the invisible visible. They often start with a *context diagram*: the
       system in the middle, the people and other systems around it, and arrows for everything that
-      flows between them. The C4 model by Simon Brown calls this level 1.
+      flows between them. The [C4 model](https://c4model.com/) by Simon Brown calls this level 1.
 
       You already know complex systems from the inside. Think of an event: tickets, payments, sponsors,
       suppliers, venue, guests.
@@ -339,6 +351,9 @@ doors:
       recorded for German television in 1963. Every 31 December millions of Germans watch the butler
       James serve four imaginary guests at Miss Sophie's 90th birthday — and get a little more tipsy
       with every course. It is far better known in Germany than in Britain.
+    links:
+      - url: https://en.wikipedia.org/wiki/Dinner_for_One
+        label: Dinner for One on Wikipedia
     try: Watch it on New Year's Eve. After that you are officially integrated.
     word:
       de: Silvester

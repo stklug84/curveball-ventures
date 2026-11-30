@@ -8,7 +8,9 @@
  *     the calendar's time zone (data-timezone), whatever the device's zone;
  *   - shows a door's content in the native modal <dialog>, which brings focus
  *     trapping, Esc to close, an inert page behind it and focus return;
- *   - remembers opened doors per browser in localStorage (data-storage-key).
+ *   - remembers opened doors per browser in localStorage (data-storage-key);
+ *   - keeps only http(s) and mailto links in door content and opens links to
+ *     other sites in a new tab, announced to screen readers.
  *
  * No HTML is built from strings: content is cloned from <template> elements
  * and text is set through textContent, so the page runs under a strict
@@ -16,6 +18,7 @@
  */
 
 const DOORS = 24;
+const LINK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REFRESH_MS = 60 * 1000;
 const TOAST_MS = 4500;
@@ -110,6 +113,32 @@ function saveOpened(key, opened) {
     window.localStorage.setItem(key, JSON.stringify([...opened].sort((a, b) => a - b)));
   } catch {
     // Storage can be disabled (private browsing, quota); the calendar still works.
+  }
+}
+
+/**
+ * Prepares the links of a door's content before it is shown: a link with
+ * any other scheme (javascript:, data:, ...) is unwrapped to plain text, and
+ * a link to another site opens in a new tab without leaking the referrer.
+ */
+function prepareLinks(content) {
+  for (const anchor of content.querySelectorAll('a[href]')) {
+    let url = null;
+    try {
+      url = new URL(anchor.getAttribute('href') ?? '', document.baseURI);
+    } catch {
+      // Not a parsable URL: treated like a forbidden scheme below.
+    }
+    if (url === null || !LINK_PROTOCOLS.has(url.protocol)) {
+      anchor.replaceWith(...anchor.childNodes);
+    } else if (url.protocol !== 'mailto:' && url.origin !== window.location.origin) {
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+      const hint = document.createElement('span');
+      hint.className = 'visually-hidden';
+      hint.textContent = ' (opens in a new tab)';
+      anchor.append(hint);
+    }
   }
 }
 
@@ -228,7 +257,9 @@ function startCalendar() {
     dialogKicker.textContent = template.dataset.kicker ?? `Door ${day}`;
     dialogTitle.textContent = template.dataset.title ?? '';
     dialogTitle.lang = template.dataset.titleLang || 'en';
-    dialogBody.replaceChildren(template.content.cloneNode(true));
+    const content = template.content.cloneNode(true);
+    prepareLinks(content);
+    dialogBody.replaceChildren(content);
     lastDoor = door;
     dialog.showModal();
     dialog.scrollTop = 0;

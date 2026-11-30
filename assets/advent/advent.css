@@ -519,6 +519,49 @@ h1 {
   margin: 0;
 }
 
+.door-dialog__body a {
+  font-weight: 600;
+  color: var(--gold);
+}
+
+/* Links that advent.js opens in a new tab: a decorative arrow (silent for
+   screen readers, which get a visually hidden hint instead). */
+.door-dialog__body a[target="_blank"]::after {
+  content: "\2197" / "";
+  margin-inline-start: 0.2em;
+  font-size: 0.85em;
+}
+
+.door-dialog__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.door-dialog__body .door-dialog__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--mn-ink);
+  background: var(--gold);
+  box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 0.3);
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.door-dialog__body .door-dialog__link:hover {
+  background: #edd68a;
+  transform: translateY(-1px);
+}
+
 .door-dialog__try,
 .door-dialog__word {
   margin-block-start: 1.1rem;

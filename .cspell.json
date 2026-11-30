@@ -27,6 +27,8 @@
     "markdownify",
     "marocchino",
     "nojekyll",
+    "noopener",
+    "noreferrer",
     "pipx",
     "raven",
     "runbook",

@@ -79,6 +79,13 @@ permalink: /advent/
   <template id="door-{{ door.day }}" data-title="{{ door.title | escape }}" data-title-lang="{{ door.title_lang | default: 'en' }}" data-kicker="Door {{ door.day }} · {{ door.category | escape }}">
     <p class="door-dialog__icon" aria-hidden="true">{{ door.icon }}</p>
     {{ door.body | markdownify | strip }}
+    {%- if door.links %}
+    <ul class="door-dialog__links">
+      {%- for link in door.links %}
+      <li><a class="door-dialog__link" href="{{ link.url | strip | escape }}">{{ link.label | default: link.url | escape }}</a></li>
+      {%- endfor %}
+    </ul>
+    {%- endif %}
     {%- if door.try %}
     <div class="door-dialog__try">
       <h3>Try today</h3>
