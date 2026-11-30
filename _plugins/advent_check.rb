@@ -14,8 +14,11 @@
 #   - the door shapes, placed in `layout` order, fill the 6-, 4- and
 #     3-column grids of assets/advent/advent.css without gaps
 #   - links have a url starting with https://, http://, mailto: or /
-#   - `timezone` is an IANA zone (checked against the system zone database
-#     when there is one)
+#   - body and try are Markdown only: no raw HTML, no kramdown attribute
+#     lists except {: lang="..."} (they are rendered unescaped)
+#   - icon is a single emoji; preview_host is a host name
+#   - `timezone` is an IANA zone (Area/Location or UTC, checked against the
+#     system zone database where it has that area)
 #
 # Jekyll loads _plugins/ because CI and local builds run Jekyll through
 # Bundler (not in GitHub Pages' safe mode).
@@ -49,7 +52,16 @@ module AdventCheck
 
   URL_PATTERN = %r{\A(?:https?://\S+|mailto:\S+|/\S*)\z}
   LANG_PATTERN = /\A[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*\z/
-  ZONE_PATTERN = %r{\A[A-Za-z][A-Za-z0-9_+-]*(?:/[A-Za-z0-9_+-]+)*\z}
+  HOST_PATTERN = /\A[a-z0-9-]+(?:\.[a-z0-9-]+)+\z/
+  # One emoji (or a short symbol sequence): no whitespace, no markup.
+  ICON_PATTERN = /\A[^\s<>&"']{1,16}\z/
+  # Raw HTML in Markdown: tags, end tags, comments, doctypes, processing
+  # instructions. Markdown autolinks such as <https://...> stay allowed.
+  RAW_HTML_PATTERN = %r{<(?!https?://|mailto:)[A-Za-z!/?]}
+  # kramdown attribute lists other than {: lang="..."}, and {::extensions}.
+  BAD_IAL_PATTERN = /\{:(?!\s*lang="[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*"\s*\})/
+  # Area/Location (Africa/Nairobi, America/Argentina/Buenos_Aires) or UTC.
+  ZONE_PATTERN = %r{\A(?:UTC|[A-Z][A-Za-z]+(?:/[A-Za-z0-9_+-]+)+)\z}
   ZONEINFO = '/usr/share/zoneinfo'
 
   module_function
@@ -68,7 +80,7 @@ module AdventCheck
     doors.each_with_index { |door, index| check_door(errors, door, index) }
     # Invalid days are already reported per door; only look for gaps and repeats.
     days = doors.filter_map { |door| door['day'] if door.is_a?(Hash) && valid_day?(door['day']) }
-    doors_ok = check_days(errors, 'doors', days)
+    doors_ok = check_days(errors, 'doors', days) && doors.all?(Hash)
 
     layout = data['layout']
     return errors unless list_of(errors, 'layout', data, layout)
@@ -110,11 +122,21 @@ module AdventCheck
     end
     zone = data['timezone']
     check_timezone(errors, zone) if zone.is_a?(String)
+    host = data['preview_host']
+    return unless host.is_a?(String) && !host.match?(HOST_PATTERN)
+
+    errors << "preview_host: must be a host name such as curveball-ventures.info, not #{host.inspect}"
   end
 
+  # The format check decides. The zone file lookup only runs where the zone's
+  # area directory exists, so a host without the legacy aliases (Ubuntu's
+  # tzdata-legacy) does not reject a zone that other hosts accept.
   def check_timezone(errors, zone)
     known = zone.match?(ZONE_PATTERN)
-    known &&= File.file?(File.join(ZONEINFO, zone)) if File.directory?(ZONEINFO)
+    if known && zone != 'UTC'
+      area = File.join(ZONEINFO, zone.split('/').first)
+      known = File.file?(File.join(ZONEINFO, zone)) if File.directory?(area)
+    end
     errors << "timezone: #{zone.inspect} is not an IANA time zone such as Africa/Nairobi" unless known
   end
 
@@ -141,8 +163,25 @@ module AdventCheck
     if lang.is_a?(String) && !lang.match?(LANG_PATTERN)
       errors << "#{where}: title_lang must be a language tag such as de or sw, not #{lang.inspect}"
     end
+    icon = door['icon']
+    if icon.is_a?(String) && !icon.match?(ICON_PATTERN)
+      errors << "#{where}: icon must be one emoji, not #{icon.inspect}"
+    end
+    check_markdown(errors, where, door)
     check_word(errors, where, door['word']) if door.key?('word')
     check_links(errors, where, door['links']) if door.key?('links')
+  end
+
+  # body and try are rendered unescaped (markdownify). Allow Markdown only:
+  # no raw HTML, and no kramdown attribute list except {: lang="..."}.
+  def check_markdown(errors, where, door)
+    %w[body try].each do |key|
+      text = door[key]
+      next unless text.is_a?(String)
+
+      errors << "#{where}: #{key} must not contain raw HTML; use Markdown" if text.match?(RAW_HTML_PATTERN)
+      errors << "#{where}: #{key} may only use the attribute list {: lang=\"…\"}" if text.match?(BAD_IAL_PATTERN)
+    end
   end
 
   def check_word(errors, where, word)
@@ -195,7 +234,7 @@ module AdventCheck
   end
 
   def check_grid(errors, layout, doors)
-    shapes = doors.to_h { |door| [door['day'], door['shape']] }
+    shapes = doors.grep(Hash).to_h { |door| [door['day'], door['shape']] }
     cells = layout.sum { |day| SPANS.fetch(shapes[day], [1, 1]).inject(:*) }
     GRID_COLUMNS.each do |columns|
       gaps = empty_cells(layout, shapes, columns)

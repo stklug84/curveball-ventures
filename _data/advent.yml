@@ -18,7 +18,9 @@
 #     category    short label above the title
 #     title       dialog heading; title_lang if it is not English
 #     body        Markdown. Mark German/Swahili sentences for screen
-#                 readers with a kramdown IAL: {: lang="de"}
+#                 readers with a kramdown IAL: {: lang="de"}. No raw
+#                 HTML and no other attribute lists (body and try are
+#                 rendered unescaped, so the build rejects them).
 #     links       optional list of buttons below the body:
 #                   - url: https://example.org/
 #                     label: What the button says

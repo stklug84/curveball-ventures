@@ -11,10 +11,11 @@ permalink: /advent/
   url: https://curveball-ventures.info) and in local `jekyll serve` builds.
   Production builds leave the date gate to assets/advent/advent.js.
 {%- endcomment -%}
+{%- assign site_host = site.url | default: "" | split: "://" | last | split: "/" | first -%}
 {%- assign reveal_all = false -%}
 {%- if jekyll.environment != "production" -%}
   {%- assign reveal_all = true -%}
-{%- elsif advent.preview_host and site.url contains advent.preview_host -%}
+{%- elsif advent.preview_host and site_host == advent.preview_host -%}
   {%- assign reveal_all = true -%}
 {%- endif -%}
 <!DOCTYPE html>
@@ -22,7 +23,7 @@ permalink: /advent/
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#140a24">
@@ -51,10 +52,10 @@ permalink: /advent/
     <ol class="advent-grid" id="advent-grid" aria-labelledby="advent-doors-title">
       {%- for day in advent.layout %}
         {%- assign door = advent.doors | where: "day", day | first %}
-      <li class="advent-grid__item{% if door.shape %} advent-grid__item--{{ door.shape }}{% endif %}">
+      <li class="advent-grid__item{% if door.shape %} advent-grid__item--{{ door.shape | escape }}{% endif %}">
         <button type="button" class="door" data-day="{{ door.day }}" aria-disabled="true">
           <span class="door__number" aria-hidden="true">{{ door.day }}</span>
-          <span class="door__icon" aria-hidden="true">{{ door.icon }}</span>
+          <span class="door__icon" aria-hidden="true">{{ door.icon | escape }}</span>
           <span class="door__label visually-hidden">Door {{ door.day }}, opens on {{ door.day }} December</span>
         </button>
       </li>
@@ -76,8 +77,8 @@ permalink: /advent/
   </dialog>
   {%- for door in advent.doors %}
 
-  <template id="door-{{ door.day }}" data-title="{{ door.title | escape }}" data-title-lang="{{ door.title_lang | default: 'en' }}" data-kicker="Door {{ door.day }} · {{ door.category | escape }}">
-    <p class="door-dialog__icon" aria-hidden="true">{{ door.icon }}</p>
+  <template id="door-{{ door.day }}" data-title="{{ door.title | escape }}" data-title-lang="{{ door.title_lang | default: 'en' | escape }}" data-kicker="Door {{ door.day }} · {{ door.category | escape }}">
+    <p class="door-dialog__icon" aria-hidden="true">{{ door.icon | escape }}</p>
     {{ door.body | markdownify | strip }}
     {%- if door.links %}
     <ul class="door-dialog__links">
