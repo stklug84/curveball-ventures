@@ -1,0 +1,448 @@
+---
+# title: Advent calendar content (Maureen, 2026)
+# authors:
+#   - Steffen Klug <45033201+stklug84@users.noreply.github.com>
+# date: 2026-11-30
+# keywords: [content, advent]
+# comment: |
+#   Single source of truth for /advent/ (template: advent/index.html,
+#   behavior: assets/advent/advent.js). Door N unlocks at 00:00 on
+#   N December in `timezone`; the browser decides, so no daily deploy is
+#   needed. Preview builds and local `jekyll serve` unlock every door.
+#
+#   Fields per door:
+#     day         1..24, each exactly once
+#     shape       big (2x2) | wide (2x1) | tall (1x2); omit for 1x1.
+#                 (Not "size": Liquid resolves door.size to the key count.)
+#     icon        emoji on the opened door and in the dialog
+#     category    short label above the title
+#     title       dialog heading; title_lang if it is not English
+#     body        Markdown. Mark German/Swahili sentences for screen
+#                 readers with a kramdown IAL: {: lang="de"}
+#     try         optional Markdown: a five-minute challenge
+#     word        German word of the day: de, en, optional example
+#
+#   New German/Swahili words go into .cspell/advent-words.txt.
+# ---
+year: 2026
+timezone: Africa/Nairobi
+recipient: Maureen
+from: Steffen
+title: Maureen's Advent Calendar
+lead: >-
+  24 little doors on the road to your dream job in Germany. A new one opens
+  every day until Christmas Eve.
+
+# Builds served from this host are previews: every door is unlocked there.
+preview_host: curveball-ventures.info
+
+# Visual order of the doors, each day exactly once. Together with the door
+# shapes (3 big, 2 wide, 1 tall = 36 cells) it packs without gaps into a
+# 6x6, 4x9 or 3x12 grid.
+layout: [9, 1, 17, 4, 22, 12, 15, 20, 6, 3, 19, 11, 7, 24, 14, 2, 21, 8, 13, 5, 18, 10, 23, 16]
+
+doors:
+  - day: 1
+    shape: big
+    icon: "🎁"
+    category: Advent in Germany
+    title: Herzlich willkommen, Maureen!
+    title_lang: de
+    body: |
+      Welcome to your Advent calendar! Behind each of the 24 doors waits something small for the road
+      to Germany: a tradition you will meet there, a German word, a five-minute career boost — or simply
+      a smile.
+
+      A fun fact to begin with: the printed Advent calendar is a German invention. In the early 1900s
+      the Munich printer Gerhard Lang produced one of the very first. The idea came from his childhood:
+      his mother had sewn 24 little biscuits onto a piece of cardboard, one for every day until Christmas.
+    try: Come back tomorrow. A new door opens every night at midnight.
+    word:
+      de: der Adventskalender
+      en: the Advent calendar
+
+  - day: 2
+    icon: "🎤"
+    category: Career boost
+    title: Your 30-second pitch
+    body: |
+      Every German job fair, networking event and video interview starts with the same request:
+      *Erzählen Sie etwas über sich*{: lang="de"} — tell us about yourself. Have 30 seconds ready.
+
+      A simple formula: **I help [whom] achieve [what] by [how].** Then add one proof point:
+      a project, a number, a result.
+    try: >-
+      Write your pitch for a Customer Success role — once in English, once in German. Say both out
+      loud and time them.
+    word:
+      de: sich vorstellen
+      en: to introduce yourself
+      example: Darf ich mich kurz vorstellen?
+
+  - day: 3
+    icon: "💜"
+    category: Just for you
+    title: Dressed for the season
+    body: |
+      Purple and gold — the colors of your MN monogram — are also the colors of this season. In many
+      churches Advent is marked with violet, and gold belongs to the light of Christmas. Your brand was
+      ready for December before December arrived.
+
+      Strong brands are consistent: the same colors, the same voice and the same promise on your
+      website, your slides and your social profiles.
+    try: >-
+      Put your profile picture, your banner and your website side by side. Do they tell the same
+      story?
+    word:
+      de: die Farbe
+      en: the color
+      example: Lila und Gold sind meine Farben.
+
+  - day: 4
+    icon: "🌸"
+    category: Advent in Germany
+    title: Barbara's branches
+    body: |
+      Today is *Barbaratag*, Saint Barbara's Day. Many Germans cut a few branches from a cherry tree,
+      put them in a vase of water and wait. If they blossom by Christmas, the coming year will bring
+      luck.
+
+      It is a lovely way to think about goals: what you start in the darkest weeks of the German winter
+      can bloom by the time the year turns.
+    try: >-
+      Plant your own *Barbarazweig*: one small step toward Germany today — a job alert, a message,
+      an application.
+    word:
+      de: der Barbarazweig
+      en: a Saint Barbara's branch (plural die Barbarazweige)
+
+  - day: 5
+    icon: "👢"
+    category: Advent in Germany
+    title: Boots out tonight!
+    body: |
+      Tonight, all over Germany, children polish their boots and put them outside the front door.
+      During the night Saint Nicholas comes by and fills them with nuts, tangerines and chocolate — at
+      least for everyone who was good this year.
+
+      You were very good this year.
+    try: Put a shoe outside your door tonight. You never know.
+    word:
+      de: der Stiefel
+      en: the boot
+      example: Hast du deine Stiefel geputzt?
+
+  - day: 6
+    shape: big
+    icon: "🎅"
+    category: Advent in Germany
+    title: Nikolaus meets the second candle
+    body: |
+      Happy *Nikolaustag*! This year Saint Nicholas' Day falls on the second Sunday of Advent, so today
+      the second candle on the *Adventskranz* is lit.
+
+      The Advent wreath has a Hamburg origin story. In 1839 the pastor Johann Hinrich Wichern fixed
+      candles to an old wagon wheel — small red ones for the weekdays, big white ones for the Sundays —
+      so that the children in his care could count the days until Christmas. Today four candles are
+      enough: one more is lit every Sunday.
+    try: Light two candles tonight — and enjoy whatever Nikolaus left in your shoe.
+    word:
+      de: der Adventskranz
+      en: the Advent wreath
+      example: Heute brennen zwei Kerzen.
+
+  - day: 7
+    icon: "🧩"
+    category: Career boost
+    title: Think like a Solution Architect
+    body: |
+      Solution Architects make the invisible visible. They often start with a *context diagram*: the
+      system in the middle, the people and other systems around it, and arrows for everything that
+      flows between them. The C4 model by Simon Brown calls this level 1.
+
+      You already know complex systems from the inside. Think of an event: tickets, payments, sponsors,
+      suppliers, venue, guests.
+    try: >-
+      Draw one event you organized with Curveball Marketing & Events as five boxes and arrows. Who
+      sends what to whom? Congratulations — that is an architecture diagram.
+    word:
+      de: die Schnittstelle
+      en: the interface — where two systems meet
+
+  - day: 8
+    shape: tall
+    icon: "🎪"
+    category: Advent in Germany
+    title: Meet me at the Weihnachtsmarkt
+    body: |
+      From late November almost every German town square turns into a Christmas market: wooden huts,
+      fairy lights, roasted almonds, *Glühwein* (mulled wine) and *Kinderpunsch* for everyone who skips
+      the alcohol. Dresden's *Striezelmarkt* was first mentioned in 1434.
+
+      A very German detail: your mug comes with a deposit, the *Pfand*. Bring the mug back and you get
+      your money back — or keep it as a souvenir.
+    try: Start a list of the Christmas markets you want to visit in your first German winter.
+    word:
+      de: das Pfand
+      en: the deposit
+      example: Ich hätte gern mein Pfand zurück.
+
+  - day: 9
+    icon: "📱"
+    category: Deutsch to go
+    title: English? Not quite.
+    body: |
+      German is full of English words that English speakers have never heard of. A *Handy* is your
+      mobile phone, a *Beamer* is a projector, an *Oldtimer* is a classic car, and *Public Viewing*
+      means watching football together on a big screen — quite different from its English meaning.
+      And working from home is simply *Homeoffice*.
+    try: Collect three more of these false friends for your next German class.
+    word:
+      de: das Handy
+      en: the mobile phone
+      example: Mein Handy ist leer.
+
+  - day: 10
+    icon: "🪄"
+    category: Career boost
+    title: A prompt formula for AI wizards
+    body: |
+      A good prompt is a briefing — and briefing is a consultant's home turf. Try **Role, Context,
+      Task, Format**:
+
+      > You are an experienced German teacher (role). My students are preparing for the B1 exam
+      > (context). Write a short dialogue at a Christmas market (task) as a table with a German and an
+      > English column (format).
+
+      Add one or two examples of what you expect, and the answers get noticeably better.
+    try: Use the formula to create one exercise for your next MN German lesson.
+    word:
+      de: die künstliche Intelligenz (KI)
+      en: artificial intelligence — in German it is KI, not AI
+
+  - day: 11
+    icon: "📄"
+    category: Career boost
+    title: The German CV, decoded
+    body: |
+      A German *Lebenslauf* is short and structured: a table, newest experience first, ideally no more
+      than two pages. A professional photo is common, but not required.
+
+      List every language with its European level from A1 to C2 — Germans call the framework *GER*.
+      Recruiters may also ask for *Zeugnisse*, your certificates and references, so keep good scans
+      ready.
+    try: Check the language section of your CV. Does every language have a level?
+    word:
+      de: der Lebenslauf
+      en: the CV, the résumé
+
+  - day: 12
+    icon: "🏡"
+    category: Just for you
+    title: Halfway — and Heimat
+    body: |
+      Twelve doors open, twelve to go. Time for a word that is famously hard to translate: *Heimat* —
+      the place that made you who you are.
+
+      You will carry yours to Germany: Kenya, your languages, your feel for people, your resilience.
+      In interviews that is not a gap in your story. It is *interkulturelle Kompetenz*{: lang="de"},
+      and German employers look for it.
+    try: Write down three strengths Kenya gave you. Use one of them in your next application.
+    word:
+      de: die Heimat
+      en: home, homeland — the place where you belong
+
+  - day: 13
+    shape: wide
+    icon: "🍪"
+    category: Advent in Germany
+    title: Third candle, first Plätzchen
+    body: |
+      Third Sunday of Advent — and the smell of baking in every German kitchen. *Plätzchen* are small
+      Christmas cookies: *Vanillekipferl* (vanilla crescents), *Zimtsterne* (cinnamon stars) and butter
+      cookies cut into stars and trees. Families bake them together and share them from tins all
+      through December.
+
+      The word for that warm, cozy feeling around the table? *Gemütlichkeit*.
+    try: Bake (or buy) one German cookie this week — and pronounce its name perfectly.
+    word:
+      de: die Gemütlichkeit
+      en: coziness — a warm feeling of belonging
+
+  - day: 14
+    icon: "🌐"
+    category: Just for you
+    title: This calendar lives on your website
+    body: |
+      You are reading this on your own website, and every page here is just a text file on GitHub.
+      A change is made in a *pull request*: edit the file, check the preview link that shows the
+      result, and only then publish it.
+
+      No agency, no magic. In the new year you will make these edits yourself.
+    try: Think of the first thing you would like to change on your website. Write it down.
+    word:
+      de: die Website
+      en: the website — a single page is “die Webseite”, and even Germans mix them up
+
+  - day: 15
+    icon: "🍞"
+    category: Advent in Germany
+    title: Stollen and Lebkuchen
+    body: |
+      Two classics you will find in every German bakery in December. *Stollen* is a rich fruit bread
+      under a thick coat of powdered sugar — the most famous comes from Dresden, and it gets better
+      after a few weeks of rest. *Lebkuchen* are soft, spiced gingerbread cookies; the ones from
+      Nuremberg are famous far beyond Germany.
+    try: Save one Stollen recipe for your first German Christmas.
+    word:
+      de: der Stollen
+      en: the Christmas fruit bread
+
+  - day: 16
+    icon: "🤝"
+    category: Career boost
+    title: From Sales Lab to Customer Success
+    body: |
+      Customer Success Managers make sure customers actually get the value they paid for: onboarding,
+      adoption, renewal, growth. Success is proactive; support is reactive.
+
+      Now look at what you teach in MN Sales Lab — asking good questions, listening, handling
+      objections, telling a value story. Those are exactly the muscles a Customer Success Manager uses
+      every day.
+    try: Open one Customer Success job ad and highlight every skill you already teach.
+    word:
+      de: die Kundenbindung
+      en: customer retention — the heart of Customer Success
+
+  - day: 17
+    icon: "⏰"
+    category: Deutsch to go
+    title: Du, Sie and Feierabend
+    body: |
+      Three things that make German offices feel German. **Punctuality:** five minutes early is on
+      time. **Sie or du:** start formal and wait until someone offers you the *du* — although in many
+      tech companies everybody says *du* from day one. **Feierabend:** when the working day ends, it
+      really ends. Nobody expects an answer at 9 p.m.
+    try: >-
+      Practice the question *Wollen wir uns duzen?*{: lang="de"}
+    word:
+      de: der Feierabend
+      en: the end of the working day — and the free evening that follows
+      example: Schönen Feierabend!
+
+  - day: 18
+    icon: "🎩"
+    category: Deutsch to go
+    title: The same procedure as every year
+    body: |
+      Germany's favorite New Year's Eve tradition is a British comedy sketch: *Dinner for One*,
+      recorded for German television in 1963. Every 31 December millions of Germans watch the butler
+      James serve four imaginary guests at Miss Sophie's 90th birthday — and get a little more tipsy
+      with every course. It is far better known in Germany than in Britain.
+    try: Watch it on New Year's Eve. After that you are officially integrated.
+    word:
+      de: Silvester
+      en: New Year's Eve
+      example: Was machst du an Silvester?
+
+  - day: 19
+    icon: "👅"
+    category: Deutsch to go
+    title: A tongue twister for your students
+    body: |
+      German loves sounds that tie your tongue in knots. Here is a classic for every German class:
+
+      > Fischers Fritz fischt frische Fische, frische Fische fischt Fischers Fritz.
+      {: lang="de"}
+
+      Literally: Fisher's Fritz fishes fresh fish. The second half just turns the sentence around —
+      something German word order happily allows.
+    try: Say it three times, fast. Then record it for your students.
+    word:
+      de: der Zungenbrecher
+      en: the tongue twister — literally a “tongue breaker”
+
+  - day: 20
+    shape: wide
+    icon: "🕯️"
+    category: Advent in Germany
+    title: Four candles
+    body: |
+      Fourth Sunday of Advent — all four candles are burning. German children know a little rhyme
+      for it:
+
+      > Advent, Advent, ein Lichtlein brennt. Erst eins, dann zwei, dann drei, dann vier, dann steht
+      > das Christkind vor der Tür.
+      {: lang="de"}
+
+      One light at a time — that is how big changes happen, too.
+    try: List four things you achieved in 2026 — one for every candle.
+    word:
+      de: das Lichtlein
+      en: a little light
+
+  - day: 21
+    icon: "🌗"
+    category: Deutsch to go
+    title: The shortest day
+    body: |
+      Around 21 December comes the winter solstice. In Berlin the sun shines for less than eight hours
+      today; in Nairobi you get just over twelve, all year round.
+
+      Germans fight the dark with candles, cozy evenings — and the *Spaziergang*, a walk in the fresh
+      air, whatever the weather. It is practically a national sport.
+    try: Take a 20-minute walk today and describe it to yourself in German.
+    word:
+      de: der Spaziergang
+      en: the walk
+      example: Lass uns einen Spaziergang machen!
+
+  - day: 22
+    icon: "🔐"
+    category: Career boost
+    title: Datenschutz first
+    body: |
+      Work with AI in Germany and you will hear one word in every meeting: *Datenschutz* — data
+      protection. The *DSGVO* (the GDPR) protects personal data, and companies take it very seriously.
+
+      Golden rule: never paste personal or client data into a public AI tool. Ask where the data is
+      processed and whether there is a data processing agreement, the *AVV*. Asking this alone makes
+      you sound senior.
+    try: Explain the DSGVO to an imaginary client in two sentences.
+    word:
+      de: der Datenschutz
+      en: data protection
+
+  - day: 23
+    icon: "📝"
+    category: Just for you
+    title: Your Wunschzettel
+    body: |
+      German children write a *Wunschzettel*, a wish list, for the *Christkind*. Write a grown-up one
+      for 2027: the role you want, the city you want to live in, the skill you want to master.
+
+      Wishes that are written down have a strange habit of coming true.
+    try: Three wishes, one sentence each. Keep the note where you will see it in January.
+    word:
+      de: der Wunschzettel
+      en: the wish list
+
+  - day: 24
+    shape: big
+    icon: "🎄"
+    category: Advent in Germany
+    title: Frohe Weihnachten, Maureen!
+    title_lang: de
+    body: |
+      Today is *Heiligabend*, and in Germany Christmas begins tonight: families gather, the tree is lit
+      and the presents are opened — the *Bescherung*. In many families the *Christkind* brings them, in
+      others the *Weihnachtsmann*.
+
+      Thank you for opening all 24 doors. Next year, one of them leads to Germany.
+
+      *Frohe Weihnachten*{: lang="de"} and *Krismasi Njema*{: lang="sw"} — and a wonderful 2027!
+
+      — Steffen
+    word:
+      de: die Bescherung
+      en: the giving of presents on Christmas Eve

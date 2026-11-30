@@ -1,0 +1,101 @@
+---
+# Advent calendar page. Content lives in _data/advent.yml; styles and
+# behavior in assets/advent/. No inline <style>/<script> and no style
+# attributes, so the strict Content-Security-Policy below holds.
+layout: null
+permalink: /advent/
+---
+{%- assign advent = site.data.advent -%}
+{%- comment -%}
+  Every door is unlocked (for review) in previews (the preview workflow sets
+  url: https://curveball-ventures.info) and in local `jekyll serve` builds.
+  Production builds leave the date gate to assets/advent/advent.js.
+{%- endcomment -%}
+{%- assign reveal_all = false -%}
+{%- if jekyll.environment != "production" -%}
+  {%- assign reveal_all = true -%}
+{%- elsif advent.preview_host and site.url contains advent.preview_host -%}
+  {%- assign reveal_all = true -%}
+{%- endif -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#140a24">
+  <title>{{ advent.title | escape }}</title>
+  <meta name="description" content="{{ advent.lead | escape }}">
+  <link rel="icon" type="image/svg+xml" href="{{ '/assets/favicon.svg' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/advent/advent.css' | relative_url }}">
+  <script type="module" src="{{ '/assets/advent/advent.js' | relative_url }}"></script>
+</head>
+<body>
+  <div class="advent-sky" aria-hidden="true"></div>
+  {%- if reveal_all %}
+  <p class="advent-ribbon">Preview build: every door is unlocked for review. Simulate a day with <code>?today={{ advent.year }}-12-07</code>.</p>
+  {%- endif %}
+  <main class="advent-main" id="advent" data-year="{{ advent.year }}" data-timezone="{{ advent.timezone | escape }}" data-storage-key="advent:{{ advent.recipient | slugify }}:{{ advent.year }}" data-reveal-all="{{ reveal_all }}">
+    <header class="advent-header">
+      <p class="advent-eyebrow">Advent {{ advent.year }}</p>
+      <h1>{{ advent.title | escape }}</h1>
+      <p class="advent-lead">{{ advent.lead | escape }}</p>
+      <p class="advent-status" id="advent-status">Doors open one by one from 1 December {{ advent.year }}.</p>
+    </header>
+    <noscript>
+      <p class="advent-noscript">The doors need JavaScript to open. Please enable it and reload the page.</p>
+    </noscript>
+    <h2 class="visually-hidden" id="advent-doors-title">The 24 doors</h2>
+    <ol class="advent-grid" id="advent-grid" aria-labelledby="advent-doors-title">
+      {%- for day in advent.layout %}
+        {%- assign door = advent.doors | where: "day", day | first %}
+      <li class="advent-grid__item{% if door.shape %} advent-grid__item--{{ door.shape }}{% endif %}">
+        <button type="button" class="door" data-day="{{ door.day }}" aria-disabled="true">
+          <span class="door__number" aria-hidden="true">{{ door.day }}</span>
+          <span class="door__icon" aria-hidden="true">{{ door.icon }}</span>
+          <span class="door__label visually-hidden">Door {{ door.day }}, opens on {{ door.day }} December</span>
+        </button>
+      </li>
+      {%- endfor %}
+    </ol>
+    <p class="advent-toast" id="advent-toast" role="status"></p>
+  </main>
+  <footer class="advent-footer">
+    <p>Made with <span aria-hidden="true">💜</span><span class="visually-hidden">love</span> by {{ advent.from | escape }} for {{ advent.recipient | escape }} · <a href="{{ '/' | relative_url }}">Curveball Ventures</a></p>
+  </footer>
+
+  <dialog class="door-dialog" id="door-dialog" aria-labelledby="door-dialog-title" closedby="any">
+    <form method="dialog" class="door-dialog__close-form">
+      <button type="submit" class="door-dialog__close" aria-label="Close the door">×</button>
+    </form>
+    <p class="door-dialog__kicker" id="door-dialog-kicker"></p>
+    <h2 class="door-dialog__title" id="door-dialog-title">Your door</h2>
+    <div class="door-dialog__body" id="door-dialog-body"></div>
+  </dialog>
+  {%- for door in advent.doors %}
+
+  <template id="door-{{ door.day }}" data-title="{{ door.title | escape }}" data-title-lang="{{ door.title_lang | default: 'en' }}" data-kicker="Door {{ door.day }} · {{ door.category | escape }}">
+    <p class="door-dialog__icon" aria-hidden="true">{{ door.icon }}</p>
+    {{ door.body | markdownify | strip }}
+    {%- if door.try %}
+    <div class="door-dialog__try">
+      <h3>Try today</h3>
+      {{ door.try | markdownify | strip }}
+    </div>
+    {%- endif %}
+    {%- if door.word %}
+    <div class="door-dialog__word">
+      <h3 lang="de">Wort des Tages</h3>
+      <p class="door-dialog__word-de" lang="de">{{ door.word.de | escape }}</p>
+      <p class="door-dialog__word-en">{{ door.word.en | escape }}</p>
+      {%- if door.word.example %}
+      <p class="door-dialog__word-example" lang="de">{{ door.word.example | escape }}</p>
+      {%- endif %}
+    </div>
+    {%- endif %}
+  </template>
+  {%- endfor %}
+</body>
+</html>

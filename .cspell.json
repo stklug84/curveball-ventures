@@ -7,8 +7,11 @@
     "Dependabot",
     "CODEOWNERS",
     "Jekyll",
+    "Klug",
+    "Steffen",
     "actionlint",
     "baseurl",
+    "closedby",
     "dasharray",
     "exfiltration",
     "favicon",
@@ -21,6 +24,7 @@
     "lychee",
     "lycheeignore",
     "lycheeverse",
+    "markdownify",
     "marocchino",
     "nojekyll",
     "pipx",
@@ -33,9 +37,18 @@
     "webrick",
     "yamllint"
   ],
+  "dictionaryDefinitions": [
+    {
+      "name": "advent-words",
+      "path": "./.cspell/advent-words.txt",
+      "addWords": true
+    }
+  ],
+  "dictionaries": ["advent-words"],
   "ignorePaths": [
     "_site/**",
     "preview/**",
+    "vendor/**",
     ".git/**",
     "node_modules/**"
   ]

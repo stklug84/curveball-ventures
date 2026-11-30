@@ -36,6 +36,7 @@ intended both as onboarding material for new contributors and as a reference for
 - [Secrets and environments](#secrets-and-environments)
 - [Linters and code checks](#linters-and-code-checks)
 - [Local development](#local-development)
+- [Advent calendar](#advent-calendar)
 - [Operational runbook](#operational-runbook)
 - [Security model](#security-model)
 - [FAQ and design rationale](#faq-and-design-rationale)
@@ -68,7 +69,7 @@ The previews site also serves a plain top-level `index.html` that **HTTP-200 red
 flowchart TD
     subgraph src["stklug84/curveball-ventures (this repo)"]
         direction TB
-        srcFiles["_config.yml, index.html, assets/, CNAME"]
+        srcFiles["_config.yml, _data/, index.html, advent/, assets/, CNAME"]
         wf["`.github/workflows/ — thin callers, all @v1.7.0:
         deploy-jekyll-to-github-pages.yml
         deploy-jekyll-preview-per-commit.yml
@@ -93,7 +94,7 @@ flowchart TD
     sticky PR comment`"]
     reusable -->|"pull_request + push + weekly"| codeql["`CodeQL
     actions · js/ts
-    (no-op until JS exists)`"]
+    (js: assets/advent/advent.js)`"]
 
     deploy --> prod(["curveball-ventures.com"])
     preview --> previewsRepo["`stklug84/curveball-ventures-previews
@@ -154,9 +155,14 @@ settings. HTTPS is provided automatically by GitHub Pages (Let's Encrypt) once D
 ```
 .
 ├── _config.yml                  # Jekyll config (site title only; baseurl/url set at build time)
+├── _data/
+│   └── advent.yml               # Advent calendar settings + content of the 24 doors
 ├── index.html                   # Production landing page (Jekyll-templated, dark-mode CSS)
+├── advent/
+│   └── index.html               # Advent calendar page (/advent/), rendered from _data/advent.yml
 ├── CNAME                        # curveball-ventures.com
 ├── assets/
+│   ├── advent/                  # Advent calendar styles + behavior (advent.css, advent.js)
 │   └── favicon.svg              # Hand-drawn curveball SVG icon
 ├── preview/                     # GIT-IGNORED — local clone of the previews repo
 │   ├── .nojekyll
@@ -174,6 +180,8 @@ settings. HTTPS is provided automatically by GitHub Pages (Let's Encrypt) once D
 │       ├── pr-preview-comment.yml                # PR sticky comment with preview URL
 │       └── codeql.yml                            # CodeQL code scanning (actions + js/ts)
 ├── .cspell.json                 # Spell-check config + allowlist
+├── .cspell/
+│   └── advent-words.txt         # German/Swahili words used by the advent calendar
 ├── .htmlvalidate.json           # HTML validator ruleset
 ├── .lycheeignore                # Link-checker URL exclusions
 ├── .markdownlint.yml            # Markdown lint rules
@@ -352,8 +360,8 @@ Unlike the other four, this workflow is **self-contained** (modeled on
 - Matrix over two languages: `actions` and `javascript-typescript`.
   - `actions` analyzes the workflow files themselves (expression injection, excessive permissions, untrusted checkout,
     artifact/cache poisoning, …).
-  - `javascript-typescript` is kept for forward-compatibility; the site is currently plain Jekyll/HTML with **no JS**, so
-    that leg is a clean no-op until JS/TS is added.
+  - `javascript-typescript` analyzes the site's only script, `assets/advent/advent.js` (the
+    [advent calendar](#advent-calendar)); before that it was a clean no-op.
 - `github/codeql-action/init@v4` with `build-mode: none` and `queries: security-extended`, then
   `github/codeql-action/analyze@v4`.
 
@@ -541,8 +549,10 @@ Extends `html-validate:recommended`. Currently relaxed: `no-inline-style: "warn"
 
 ### `.cspell.json`
 
-Project allowlist with terms like `Curveball`, `Jekyll`, `stklug`, `lychee`, `actionlint`. Ignores `_site/**`,
-`preview/**`, `.git/**`, `node_modules/**`.
+Project allowlist with terms like `Curveball`, `Jekyll`, `stklug`, `lychee`, `actionlint`, plus the custom dictionary
+`.cspell/advent-words.txt` for the German/Swahili words of the advent calendar. Ignores `_site/**`, `preview/**`,
+`vendor/**`, `.git/**`, `node_modules/**`. Note that the CI action skips dot-files and dot-directories
+(`check_dot_files: explicit`), so a word that only fails locally in `.github/` or `.yamllint.yml` does not fail CI.
 
 ### `.markdownlint.yml`
 
@@ -639,6 +649,53 @@ actionlint
 
 ---
 
+## Advent calendar
+
+A 24-door Advent calendar for Maureen lives at `https://curveball-ventures.com/advent/`. It is one Jekyll page
+rendered from data: no per-day HTML files, no runtime `fetch`, no daily deploys.
+
+| File | Role |
+|---|---|
+| `_data/advent.yml` | Settings (year, time zone, door order) and the content of all 24 doors (Markdown) |
+| `advent/index.html` | Liquid template: the door grid, one `<template>` per door, the `<dialog>` |
+| `assets/advent/advent.js` | Date gate, dialog, remembered doors (ES module, no dependencies) |
+| `assets/advent/advent.css` | MN purple/gold theme, CSS-only snow, container-query grid |
+| `.cspell/advent-words.txt` | German/Swahili words for the spell check |
+
+### How the doors unlock
+
+- Door *N* unlocks at 00:00 on *N* December in the configured `timezone` (`Africa/Nairobi`). The browser computes the
+  date with `Intl.DateTimeFormat`, so the device's own time zone does not matter. After 24 December all doors stay open.
+- Opened doors are remembered per browser in `localStorage` under `advent:<recipient>:<year>`.
+- **Previews** (`https://curveball-ventures.info/<short-sha>/advent/`) and local `bundle exec jekyll serve` builds unlock
+  every door and show a ribbon. Append `?today=2026-12-07` to simulate a day; production ignores the parameter.
+- Without JavaScript the doors stay closed and a notice says why.
+
+### Editing a door
+
+1. Edit the door in `_data/advent.yml` (`title`, `body`, `try`, `word`). `body` and `try` are Markdown; mark German or
+   Swahili sentences for screen readers with a kramdown attribute list, e.g. `*Frohe Weihnachten*{: lang="de"}`.
+2. Add new German/Swahili words to `.cspell/advent-words.txt` — `spell-check` is a required merge gate.
+3. Prefer content without external links: `link-check` is a required gate as well, and a flaky host blocks merges.
+4. Open a PR and click through every door in the preview.
+
+To reuse the calendar next year, bump `year` and rewrite the doors. Keep the `shape`s (3 `big`, 2 `wide`, 1 `tall`) or
+adjust `layout` so the grid still packs into 36 cells (6×6, 4×9, 3×12) without gaps.
+
+### Design notes
+
+- **Spoilers.** All door content ships with the page and is public in this repository; the lock is a gentle UX gate,
+  not access control. Publishing one door per day at build time would need a daily scheduled production deploy, and
+  every production deploy waits for the `github-pages` approval: 24 approvals in December.
+- **Strict CSP.** Content is cloned from `<template>` elements and text is set with `textContent`; there are no inline
+  scripts, styles or style attributes, so the page can send `default-src 'none'; script-src 'self'; style-src 'self'`.
+- **Accessibility.** Native `<dialog>` with `showModal()` (focus trap, Esc, focus return), locked doors that stay
+  focusable and announce when they open, a polite live region, `lang` on German/Swahili text, and no animation under
+  `prefers-reduced-motion`.
+- **Not indexed.** The page sends `noindex, nofollow`; share the link directly.
+
+---
+
 ## Operational runbook
 
 ### "I want to ship a change to the live site"
@@ -722,8 +779,10 @@ Defenses in depth:
 
 ### Already in place
 
-- **CodeQL** code scanning (`codeql.yml`), enforced via the ruleset's `code_scanning` rule. The `actions` language is
-  analyzed today; the `javascript-typescript` leg activates automatically once JS/TS is added.
+- **CodeQL** code scanning (`codeql.yml`), enforced via the ruleset's `code_scanning` rule. Both legs analyze real
+  code: `actions` the workflows, `javascript-typescript` the advent calendar's `assets/advent/advent.js`.
+- **Strict Content-Security-Policy** on `/advent/` (`default-src 'none'; script-src 'self'; style-src 'self'`) — the
+  page has no inline scripts, styles or style attributes.
 - **Required signed commits** on `main` (ruleset).
 
 ### Hardening upgrades to consider later
@@ -838,6 +897,7 @@ linter is added there, not in this repo:
 - `.github/CODEOWNERS` — review routing
 - `_config.yml` — Jekyll site config (title only)
 - `index.html` — production landing page
+- `_data/advent.yml` — advent calendar content; `advent/index.html` renders it at `/advent/`
 
 ### Key commands
 
@@ -864,4 +924,4 @@ cd preview && git pull && cd ..
 
 ---
 
-*Last updated: 2026-06-22*
+*Last updated: 2026-11-30*
