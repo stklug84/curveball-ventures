@@ -159,6 +159,8 @@ settings. HTTPS is provided automatically by GitHub Pages (Let's Encrypt) once D
 ├── _config.yml                  # Jekyll config (title + exclude; baseurl/url set at build time)
 ├── _data/
 │   └── advent.yml               # Advent calendar settings + content of the 24 doors
+├── _plugins/
+│   └── advent_check.rb          # Build-time check of _data/advent.yml (fails the build on problems)
 ├── index.html                   # Production landing page (Jekyll-templated, dark-mode CSS)
 ├── advent/
 │   └── index.html               # Advent calendar page (/advent/), rendered from _data/advent.yml
@@ -297,6 +299,8 @@ Calls `stklug84/github-workflows/.github/workflows/jekyll-validate-pages.yml` (`
 - `permissions: contents: read`.
 - `concurrency: pr-validate-${{ pr.number }}` with `cancel-in-progress: true` — new pushes to the PR branch cancel stale
   runs.
+- Input: `yamllint-paths: ".github/ _config.yml _data/"` — also lints the site data, where yamllint's `key-duplicates`
+  rule catches keys that YAML would otherwise silently overwrite.
 
 **Checks (reported as `validate / <name>`)**
 
@@ -306,7 +310,7 @@ Calls `stklug84/github-workflows/.github/workflows/jekyll-validate-pages.yml` (`
 | `html-validate` | Runs `html-validate` against `_site/**/*.html` using `.htmlvalidate.json`. |
 | `link-check` | Runs `lychee` against `_site/` with caching to detect broken internal/external links. Honors `.lycheeignore`. |
 | `spell-check` | Runs `cspell` (`cspell-action`) against all files except dot-files/dot-dirs, using `.cspell.json`. |
-| `yaml-lint` | `yamllint -c .yamllint.yml .github/ _config.yml`. |
+| `yaml-lint` | `yamllint -c .yamllint.yml .github/ _config.yml _data/` (this caller adds `_data/` via `yamllint-paths`). |
 | `actions-lint` | `actionlint` against `.github/workflows/*.yml`. Catches workflow syntax errors and shellcheck issues in `run:` blocks. |
 | `markdown-lint` | `markdownlint-cli2` against `**/*.md`. |
 
@@ -646,7 +650,7 @@ The preview workflow only writes to `<short-sha>/` subdirectories; it never modi
 ```bash
 # YAML
 pipx install yamllint
-yamllint -c .yamllint.yml .github/ _config.yml
+yamllint -c .yamllint.yml .github/ _config.yml _data/
 
 # Spelling
 npm install -g cspell
@@ -696,6 +700,16 @@ rendered from data: no per-day HTML files, no runtime `fetch`, no daily deploys.
    or not, so prefer stable URLs and add a regex to `.lycheeignore` for hosts that block link checkers. Never link this
    repository: it holds every door.
 4. Open a PR and click through every door in the preview.
+
+### Checks on the calendar data
+
+- **Build-time check** (`_plugins/advent_check.rb`): days 1–24 exactly once in `doors` and in `layout`, only known
+  fields (with hints such as `size` → `shape`), required fields present, `timezone` a real IANA zone, link URLs that
+  start with `https://`, `http://`, `mailto:` or `/`, and a `layout` that fills the 6-, 4- and 3-column grids without
+  gaps (the check simulates the CSS grid's dense packing). Problems fail `validate / build` and the preview with one
+  `Advent:` line each; `jekyll serve` prints them and keeps serving the last good build.
+- **`validate / yaml-lint`** lints `_data/` as well and rejects duplicate keys. YAML silently keeps the last of two
+  duplicate keys, so the build-time check cannot see them.
 
 To reuse the calendar next year, bump `year` and rewrite the doors. Keep the `shape`s (3 `big`, 2 `wide`, 1 `tall`) or
 adjust `layout` so the grid still packs into 36 cells (6×6, 4×9, 3×12) without gaps.
@@ -925,7 +939,8 @@ linter is added there, not in this repo:
 - `_config.yml` — Jekyll site config (title + exclude)
 - `Gemfile`, `Gemfile.lock`, `.ruby-version` — the Ruby/Jekyll toolchain for CI and local builds
 - `index.html` — production landing page
-- `_data/advent.yml` — advent calendar content; `advent/index.html` renders it at `/advent/`
+- `_data/advent.yml` — advent calendar content; `advent/index.html` renders it at `/advent/`;
+  `_plugins/advent_check.rb` checks it on every build
 
 ### Key commands
 

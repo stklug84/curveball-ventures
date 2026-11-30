@@ -10,6 +10,7 @@
     "Klug",
     "Steffen",
     "actionlint",
+    "alicechonga",
     "baseurl",
     "closedby",
     "dasharray",
@@ -37,7 +38,8 @@
     "streetsidesoftware",
     "stklug",
     "webrick",
-    "yamllint"
+    "yamllint",
+    "zoneinfo"
   ],
   "dictionaryDefinitions": [
     {

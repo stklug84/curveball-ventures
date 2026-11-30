@@ -32,6 +32,8 @@
 #     word        German word of the day: de, en, optional example
 #
 #   New German/Swahili words go into .cspell/advent-words.txt.
+#   Every build checks this file (_plugins/advent_check.rb) and CI lints it
+#   with yamllint, so a typo fails the PR instead of breaking the live page.
 # ---
 year: 2026
 timezone: Africa/Nairobi
