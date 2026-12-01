@@ -223,9 +223,11 @@ Calls `stklug84/github-workflows/.github/workflows/jekyll-deploy-pages.yml` (`v4
 
 1. **Build job**: checkout, `ruby/setup-ruby` with the Ruby from `.ruby-version` and a Bundler cache built from this
    repo's `Gemfile.lock`, `actions/configure-pages`, then `bundle exec jekyll build` (`JEKYLL_ENV=production`) against
-   the repo root → `_site/`, upload the Pages artifact.
+   the repo root → `_site/`, upload the Pages artifact. It runs repository code (`Gemfile`, gems, `_plugins/`), so it
+   only gets `contents: read` and `pages: read` and checks out without persisted credentials.
 2. **Deploy job**: `actions/deploy-pages` publishes the artifact under `environment: github-pages`, so the GitHub-managed
-   `github-pages` environment gates the deploy.
+   `github-pages` environment gates the deploy. Only this job, which runs no repository code, holds `pages: write` and
+   `id-token: write`.
 
 **Why the environment matters**
 The `github-pages` environment is configured (manually, in repo settings) with:
@@ -259,23 +261,30 @@ Calls `stklug84/github-workflows/.github/workflows/jekyll-deploy-preview.yml` (`
 
 **What the reusable workflow does**
 
-1. Checkout the source repo with `fetch-depth: 0`.
-2. Compute `SHORT_SHA=${GITHUB_SHA:0:7}`.
-3. **Override `_config.yml`** runner-locally (never committed back):
-   - Add `baseurl: /<SHORT_SHA>` so all `relative_url` references in templates resolve under the subdirectory.
-   - Add `url: <preview-domain>` so absolute URLs use the preview domain.
-4. Build the site → `_site/`.
-5. Checkout the **previews repo** (`previews-repo` input) using the cross-repo PAT (`previews-deploy-token` secret).
-6. Stage the build under `<SHORT_SHA>/`. Idempotent for re-runs of the same SHA.
-7. **Prune** to the newest 20 preview directories by git-commit timestamp (excluding `.git`, `CNAME`, `.nojekyll`,
-   `index.html`); uncommitted dirs are treated as "now" so a fresh run is never pruned in its own run.
-8. Commit and push as `github-actions[bot]` (`Preview: <SHORT_SHA> from <branch>`). No-op if nothing changed.
-9. Write a job summary with the preview URL, branch, and commit.
+Two jobs, so the token never shares a job with repository code:
+
+- **`preview / build`** — no environment, no secret, `contents: read`:
+  1. Checkout the source repo with `fetch-depth: 0`, without persisted credentials.
+  2. **Override `_config.yml`** runner-locally (never committed back):
+     - Add `baseurl: /<SHORT_SHA>` so all `relative_url` references in templates resolve under the subdirectory.
+     - Add `url: <preview-domain>` so absolute URLs use the preview domain.
+  3. Build the site → `_site/` with Bundler. The `Gemfile`, the gems and `_plugins/` run here.
+  4. Upload `_site/` as the `preview-site` artifact (kept for one day).
+- **`preview / preview`** — `environment: previews`, holds `PREVIEWS_DEPLOY_TOKEN`, never runs repository code:
+  1. Download the `preview-site` artifact.
+  2. Checkout the **previews repo** (`previews-repo` input) using the cross-repo PAT (`previews-deploy-token` secret).
+  3. Stage the site under `<SHORT_SHA>/`, dropping any `.git` the artifact carries. Idempotent for re-runs of the same
+     SHA.
+  4. **Prune** to the newest 20 preview directories by git-commit timestamp (excluding `.git`, `CNAME`, `.nojekyll`,
+     `index.html`); uncommitted dirs are treated as "now" so a fresh run is never pruned in its own run.
+  5. Commit and push as `github-actions[bot]` (`Preview: <SHORT_SHA> from <branch>`). No-op if nothing changed. When
+     another branch's preview pushed first, rebase and retry, up to five attempts.
+  6. Write a job summary with the preview URL, branch, and commit.
 
 **Environment binding**
-The reusable workflow's preview job runs under `environment: previews`. The `previews` environment (configured in this
-repo's settings) holds `PREVIEWS_DEPLOY_TOKEN` and explicitly allows **all branches**, without reviewers. Workflows that
-do not declare the environment cannot read the PAT — but any pushed branch can declare it; see
+The reusable workflow's publish job (`preview`) runs under `environment: previews`. The `previews` environment
+(configured in this repo's settings) holds `PREVIEWS_DEPLOY_TOKEN` and explicitly allows **all branches**, without
+reviewers. Workflows that do not declare the environment cannot read the PAT — but any pushed branch can declare it; see
 [PAT exposure surface](#pat-exposure-surface).
 
 **Concurrency**
@@ -380,8 +389,7 @@ other four; the checkout/init/analyze steps used to be hand-copied here.
     artifact/cache poisoning, …).
   - `javascript-typescript` analyzes the site's only script, `assets/advent/advent.js` (the
     [advent calendar](#advent-calendar)); before that it was a clean no-op.
-  - `ruby` analyzes `_plugins/advent_check.rb`, which runs in every Jekyll build. Its `codeql / Analyze (ruby)` context
-    is not a required status check yet; its alerts already count towards the `CodeQL` check.
+  - `ruby` analyzes `_plugins/advent_check.rb`, which runs in every Jekyll build.
 - `github/codeql-action/init` with `build-mode: none` and `queries: security-extended`, then
   `github/codeql-action/analyze`; results go to code scanning, which reports the aggregate `CodeQL` check.
 
@@ -474,7 +482,7 @@ This ruleset mirrors the equivalent `Deploy productive` ruleset in `stklug84/skc
 | `non_fast_forward` | No force-pushes / history rewrites on `main`. |
 | `required_linear_history` | Merge commits are rejected — squash only (matches repo merge settings). |
 | `required_signatures` | Every commit on `main` must be **signed** (verified GPG/SSH/S-MIME). |
-| `required_status_checks` | All twelve contexts below must pass (strict: branch must be up to date). |
+| `required_status_checks` | All fourteen contexts below must pass (strict: branch must be up to date). |
 | `required_deployments` | The **`previews`** environment deployment must succeed — every PR head must have a published preview. |
 | `code_scanning` | **CodeQL** results must be clean (`high_or_higher` security alerts; `errors_and_warnings`). |
 | `code_quality` | Code-quality gate must pass (severity: warnings). |
@@ -492,8 +500,10 @@ This ruleset mirrors the equivalent `Deploy productive` ruleset in `stklug84/skc
 | `validate / markdown-lint` | `validate-jekyll-pages.yml` |
 | `codeql / Analyze (actions)` | `codeql.yml` |
 | `codeql / Analyze (javascript-typescript)` | `codeql.yml` |
+| `codeql / Analyze (ruby)` | `codeql.yml` |
 | `CodeQL` | Code scanning (aggregate of the results `codeql.yml` uploads) |
-| `preview / preview` | `deploy-jekyll-preview-per-commit.yml` |
+| `preview / build` | `deploy-jekyll-preview-per-commit.yml` (build job) |
+| `preview / preview` | `deploy-jekyll-preview-per-commit.yml` (publish job) |
 | `comment / comment` | `pr-preview-comment.yml` |
 
 **Notes**
@@ -553,13 +563,14 @@ otherwise grouped Dependabot updates could never satisfy the merge gate.
   repository's **Dependabot secrets** store — *not* from Actions or environment secrets. `PREVIEWS_DEPLOY_TOKEN` is
   therefore mirrored into **both** the `previews` environment secret (for ordinary runs) and the **Dependabot** secret
   store (for Dependabot runs). Keep the two copies in sync when rotating the PAT.
-- **Risk.** A Dependabot gem update runs the preview build — `bundle install` and the new gems' code — with that PAT
-  before anyone has reviewed it. See [PAT exposure surface](#pat-exposure-surface).
+- **Gem code before review.** A Dependabot gem update runs `bundle install` and the new gems' code in
+  `preview / build` before anyone has reviewed it. That job holds no secret; only `preview / preview`, which runs no
+  repository code, sees the PAT. A **7-day cooldown** (`.github/dependabot.yml`, both ecosystems; own `stklug84/*`
+  workflows and actions exempt) means a version is proposed only once it has been public for a week, so a hijacked
+  release is likely to be yanked first. Security updates are never delayed.
 - **Production deploy.** Dependabot reaches production the normal way — its PR merges to `main`, which triggers
-  `deploy-jekyll-to-github-pages.yml`. The commented-out `pull_request` path in that workflow sketches a *pre-merge*
-  production deploy for Dependabot PRs, but it does not work as it stands: a `pull_request` run uses the PR's merge ref,
-  which the `github-pages` environment (deployment branch `main` only) rejects, and allowing that ref would weaken the
-  production gate. Keep it disabled; the preview covers pre-merge review.
+  `deploy-jekyll-to-github-pages.yml`. There is no pre-merge production path: the `github-pages` environment only
+  accepts deployments from `main`.
 
 ---
 
@@ -725,6 +736,18 @@ rendered from data: no per-day HTML files, no runtime `fetch`, no daily deploys.
 To reuse the calendar next year, bump `year` and rewrite the doors. Keep the `shape`s (3 `big`, 2 `wide`, 1 `tall`) or
 adjust `layout` so the grid still packs into 36 cells (6×6, 4×9, 3×12) without gaps.
 
+### Personal data and consent
+
+The calendar names Maureen and publishes personal details about her: her plan to move to Germany and the roles she is
+aiming for, that she is from Kenya, her business names (MN Consulting, MN German, MN Sales Lab, Curveball Marketing &
+Events), and her connection to the author. **Maureen gave her consent to publishing this content on 1 December 2026.**
+
+The consent covers the doors as published in December 2026. Before adding new personal details — or reusing the
+calendar for someone else — ask again: everything in this repository is public the moment it is pushed (branches,
+pull requests and previews included), and `noindex` does not hide it from GitHub. If consent is withdrawn, edit the
+doors and deploy, then remove the affected `<short-sha>/` directories from `stklug84/curveball-ventures-previews`;
+purging old commits from GitHub needs GitHub Support.
+
 ### Design notes
 
 - **Spoilers.** All door content ships with the page and is public in this repository; the lock is a gentle UX gate,
@@ -795,7 +818,7 @@ Check Settings → Pages in the respective repository. Re-validate the custom do
 
 ### Trust boundaries
 
-- **`main` is trusted**. The `Deploy productive` ruleset ensures every commit on `main` arrived via PR, passed the twelve
+- **`main` is trusted**. The `Deploy productive` ruleset ensures every commit on `main` arrived via PR, passed the fourteen
   required checks (CodeQL/code scanning included) and is signed. Review means code-owner review with 0 required
   approvals, so with a single maintainer it is self-review.
 - **Other branches are semi-trusted**. Anyone with write access can push. Their commits trigger the preview workflow —
@@ -808,26 +831,27 @@ Check Settings → Pages in the respective repository. Re-validate the custom do
 
 **Push access is PAT access.** The preview workflow runs on a push to any branch, using that branch's own version of the
 workflow, and the `previews` environment admits all branches without reviewers. Anyone who can push a branch can
-therefore run code that reads `PREVIEWS_DEPLOY_TOKEN`, without a PR or a merge. The same holds for code that runs during
-the build (`Gemfile`, gems, `_plugins/`): build and publish share one job, so build-time code can leave something behind
-(a background process, `$GITHUB_ENV`, `~/.gitconfig`) that picks up the token in the later push steps. Dependabot's gem
-updates run that job with the Dependabot copy of the PAT before anyone reviews them.
+therefore run code that reads `PREVIEWS_DEPLOY_TOKEN`, without a PR or a merge. CODEOWNERS and the `Deploy productive`
+ruleset protect `main`, not the token.
 
-What actually bounds the risk:
+Code that runs **during the build** no longer reaches it (since `github-workflows` v4.3.0): the `Gemfile`, gems and
+`_plugins/` run in `preview / build`, which has no environment and no secret, and hand over only the built site as an
+artifact. `preview / preview` holds the token, never checks out or runs repository code, and drops any `.git` from the
+artifact before publishing. A malicious gem — including one Dependabot proposes — can therefore tamper with its own
+preview, but cannot take the token.
 
-1. **Write access** — a single maintainer, no collaborators.
+What bounds the remaining risk:
+
+1. **Write access** — a single maintainer, no collaborators. Before adding one, consider that they could read the PAT.
 2. **Fine-grained PAT** scoped to the previews repo only — a leak can deface `curveball-ventures.info`, not production.
 3. **Production is separate** — `github-pages` deploys only from `main`, behind the ruleset and a required reviewer.
-
-CODEOWNERS and the `Deploy productive` ruleset protect `main`, not the token. Before adding a collaborator, split the
-reusable preview workflow so that no repository code runs in the job that holds the token (see
-[Hardening upgrades](#hardening-upgrades-to-consider-later)).
 
 ### What this design does *not* protect against
 
 - A compromised author account.
 - A malicious code-owner approving their own bad PR (if approvals are raised to 1 from a collaborator).
-- A malicious release of a gem that Dependabot proposes: it runs in the preview job with the PAT before review.
+- A malicious gem release that survives the 7-day cooldown: it cannot reach the PAT, but it runs in every build and,
+  once its Dependabot PR is merged, can alter what the production build publishes. Review gem updates before merging.
 - The PAT being leaked outside GitHub (e.g. pasted into chat). Rotate immediately if suspected.
 
 ### Already in place
@@ -842,21 +866,19 @@ reusable preview workflow so that no repository code runs in the job that holds 
 - **Secret scanning** with **push protection**, and **Dependabot security updates** (repository settings).
 - **Actions pinned to full-length commit SHAs** (repository setting `sha_pinning_required`), with an allow-list of
   selected actions.
+- **No repository code next to a credential** (`github-workflows` v4.3.0): the preview build and its publish job are
+  separate, and the production `build` job only has `contents: read` and `pages: read`; `pages: write` and
+  `id-token: write` belong to the `deploy` job. Checkouts in build jobs do not persist credentials.
+- **Dependabot cooldown** of 7 days for version updates (own `stklug84/*` workflows and actions exempt).
+- **Pinned lint tools** in the reusable validate workflow (`yamllint` 1.38.0, `html-validate` 9.7.2), so an upstream
+  release cannot turn a required check red on an unrelated PR. Dependabot cannot bump them; do it deliberately.
+- **Preview pushes rebase and retry** when two branches publish at the same time.
 
 ### Hardening upgrades to consider later
 
-- **Split the reusable preview workflow** (`stklug84/github-workflows`) into a build job without environment or secret
-  that uploads `_site`, and a publish job that holds the token and never checks out or runs repository code. Keep the
-  publish job's id `preview` so the required `preview / preview` context and `required_deployments` still match.
-- Replace the PAT with a **GitHub App installation token**: short-lived (~1h), auto-rotating, explicit per-repo permissions.
-- Add a Dependabot **`cooldown`** (e.g. 7 days for version updates) so a freshly published malicious gem release is not
-  pulled in on the next Monday.
-- Give the reusable production workflow **job-level permissions**: its `build` job runs gems and plugins while holding
-  `pages: write` and `id-token: write`, which only the `deploy` job needs.
-- **Retry the previews-repo push** with `git pull --rebase`: two branches publishing at once can make one preview run fail.
-- **Pin the `yamllint` and `html-validate` versions** in the reusable validate workflow; both are required checks and
-  install whatever is current.
-- Make **`codeql / Analyze (ruby)`** a required status check once it has run green.
+- Replace the PAT with a **GitHub App installation token**: short-lived (~1h), no yearly rotation, explicit per-repo
+  permissions. Creating and installing the App needs the GitHub web UI. It does not change "push access is PAT
+  access": the App's private key would sit in the same environment secret.
 
 ---
 
@@ -993,7 +1015,7 @@ cd preview && git pull && cd ..
 ### Maintenance calendar
 
 - **PAT rotation**: ~2 weeks before `PREVIEWS_DEPLOY_TOKEN` expires (max 1 year). GitHub emails reminders.
-- **Dependabot PRs**: weekly (Monday), grouped per ecosystem; once all twelve required checks pass, approve as code
+- **Dependabot PRs**: weekly (Monday), grouped per ecosystem; once all fourteen required checks pass, approve as code
   owner, squash-merge, then approve the `github-pages` deploy.
 - **Reusable-workflow bumps**: review the `github-workflows` SHA-pin bumps (`# vX.Y.Z` comments) from Dependabot's
   `github-actions` group — compare the upstream diff before approving.
@@ -1001,4 +1023,4 @@ cd preview && git pull && cd ..
 
 ---
 
-*Last updated: 2026-11-30*
+*Last updated: 2026-12-01*

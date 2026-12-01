@@ -72,8 +72,10 @@ check blocks the merge:
 
 - **`validate / build`, `html-validate`, `link-check`, `spell-check`, `yaml-lint`, `actions-lint`, `markdown-lint`** —
   from `validate-jekyll-pages.yml`.
-- **`codeql / Analyze (actions)`, `codeql / Analyze (javascript-typescript)` and `CodeQL`** — code scanning.
-- **`preview / preview`** and **`comment / comment`** — the per-commit preview and its sticky PR comment.
+- **`codeql / Analyze (actions)`, `codeql / Analyze (javascript-typescript)`, `codeql / Analyze (ruby)` and `CodeQL`** —
+  code scanning.
+- **`preview / build`**, **`preview / preview`** and **`comment / comment`** — the per-commit preview (built without
+  secrets, then published) and its sticky PR comment.
 
 ## Running linters locally (optional)
 

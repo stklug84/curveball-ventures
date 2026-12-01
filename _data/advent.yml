@@ -36,6 +36,10 @@
 #   New German/Swahili words go into .cspell/advent-words.txt.
 #   Every build checks this file (_plugins/advent_check.rb) and CI lints it
 #   with yamllint, so a typo fails the PR instead of breaking the live page.
+#
+#   Consent: Maureen agreed on 2026-12-01 to the personal details published
+#   here. Ask her again before adding new ones (README: "Personal data and
+#   consent"); everything is public as soon as it is pushed.
 # ---
 year: 2026
 timezone: Africa/Nairobi
