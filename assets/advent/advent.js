@@ -32,6 +32,13 @@ const dialogKicker = document.getElementById('door-dialog-kicker');
 const dialogTitle = document.getElementById('door-dialog-title');
 const dialogBody = document.getElementById('door-dialog-body');
 
+// Resolved once, before any door content is inserted into the page, so an id
+// inside that content (e.g. a heading's auto-id "door-5") cannot shadow a
+// template the way a later document.getElementById() lookup could.
+const templates = new Map(
+  Array.from(document.querySelectorAll('template[id^="door-"]'), (template) => [template.id, template]),
+);
+
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const dayAndMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
@@ -249,8 +256,8 @@ function startCalendar() {
 
   function openDoor(door) {
     const day = Number(door.dataset.day);
-    const template = document.getElementById(`door-${day}`);
-    if (!(template instanceof HTMLTemplateElement)) {
+    const template = templates.get(`door-${day}`);
+    if (template === undefined) {
       announce(`Door ${day} is still being wrapped. Please come back a little later.`);
       return;
     }

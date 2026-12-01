@@ -80,7 +80,7 @@ check blocks the merge:
 ```bash
 # YAML
 pipx install yamllint
-yamllint -c .yamllint.yml .github/ _config.yml
+yamllint -c .yamllint.yml .github/ _config.yml _data/
 
 # Spelling
 npm install -g cspell

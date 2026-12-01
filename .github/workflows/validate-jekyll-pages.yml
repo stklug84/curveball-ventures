@@ -8,7 +8,8 @@
 #   PR validation. Build + quality checks live in the central reusable
 #   workflow:
 #     stklug84/github-workflows/.github/workflows/jekyll-validate-pages.yml
-#   This caller owns the trigger, permissions, and concurrency.
+#   This caller owns the trigger, permissions, and concurrency, and widens
+#   yaml-lint to _data/ (see the input below).
 #
 #   As of v1.7.0 every quality check reports real pass/fail status (no
 #   continue-on-error), and the Deploy productive ruleset requires all
@@ -32,3 +33,10 @@ jobs:
   validate:
     # yamllint disable-line rule:line-length
     uses: stklug84/github-workflows/.github/workflows/jekyll-validate-pages.yml@b5573d6dbca2f556219f3e4f04f664b82ad1a007  # v4.2.0
+    with:
+      # The reusable default is ".github/ _config.yml". Add the site data:
+      # YAML parsers, Jekyll's included, silently keep the last of two
+      # duplicate keys; yamllint's key-duplicates rule rejects them.
+      # yamllint fails on a missing path: drop _data/ here if the
+      # directory is ever removed.
+      yamllint-paths: ".github/ _config.yml _data/"

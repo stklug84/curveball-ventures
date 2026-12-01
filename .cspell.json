@@ -10,9 +10,12 @@
     "Klug",
     "Steffen",
     "actionlint",
+    "alicechonga",
+    "autolinks",
     "baseurl",
     "closedby",
     "dasharray",
+    "doctypes",
     "exfiltration",
     "favicon",
     "gh-pages",
@@ -36,8 +39,10 @@
     "skcloud",
     "streetsidesoftware",
     "stklug",
+    "tzdata",
     "webrick",
-    "yamllint"
+    "yamllint",
+    "zoneinfo"
   ],
   "dictionaryDefinitions": [
     {
