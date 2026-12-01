@@ -11,6 +11,10 @@
 #                       stay separate so breaking changes are reviewed
 #                       individually)
 #     - github-actions: all action/reusable-workflow bumps grouped
+#   Cooldown: a version update is proposed only once the release is 7 days
+#   old, so a hijacked release is likely to be found and yanked before it
+#   reaches a build. Own stklug84/* workflows and actions are exempt.
+#   Security updates are never delayed.
 #   Documentation:
 #   https://docs.github.com/code-security/dependabot/dependabot-version-updates
 # ---
@@ -24,6 +28,8 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
     groups:
       ruby-minor-and-patch:
         applies-to: version-updates
@@ -47,6 +53,10 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+      exclude:
+        - "stklug84/*"
     groups:
       actions:
         applies-to: version-updates
