@@ -47,8 +47,7 @@ recipient: Maureen
 from: Steffen
 title: Maureen's Advent Calendar
 lead: >-
-  24 little doors on the road to your dream job in Germany. A new one opens
-  every day until Christmas Eve.
+  24 little doors on the road to your dream job in Germany and becoming a lovely nerdy person.
 
 # Builds served from this host are previews: every door is unlocked there.
 preview_host: curveball-ventures.info
@@ -80,17 +79,16 @@ doors:
 
   - day: 2
     icon: "🎤"
-    category: Career boost
+    category: Traveling
     title: Your 30-second pitch
     body: |
       Every German job fair, networking event and video interview starts with the same request:
       *Erzählen Sie etwas über sich*{: lang="de"} — tell us about yourself. Have 30 seconds ready.
 
-      A simple formula: **I help [whom] achieve [what] by [how].** Then add one proof point:
-      a project, a number, a result.
+      Great stories are fueled by great adventures. The first big adventure was coming to Europe.
     try: >-
-      Write your pitch for a Customer Success role — once in English, once in German. Say both out
-      loud and time them.
+      Have a look at the [Milan Travel Photobook](https://story-milan-374353716577.europe-west3.run.app/)
+      and rediscover the first day of that great adventure
     word:
       de: sich vorstellen
       en: to introduce yourself
