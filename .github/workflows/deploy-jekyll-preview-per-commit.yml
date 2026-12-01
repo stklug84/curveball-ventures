@@ -9,6 +9,9 @@
 #   prune/publish logic lives in the central reusable workflow:
 #     stklug84/github-workflows/.github/workflows/jekyll-deploy-preview.yml
 #   This caller owns the trigger, permissions, concurrency, and secrets.
+#   The reusable workflow builds in `preview / build` (no secret; Gemfile,
+#   gems and _plugins/ run there) and publishes in `preview / preview`,
+#   the only job that sees PREVIEWS_DEPLOY_TOKEN and runs no repo code.
 #
 #   Dependabot: the `push: ['**']` trigger already fires for Dependabot's
 #   own branch pushes, so grouped Dependabot updates also get a preview.
