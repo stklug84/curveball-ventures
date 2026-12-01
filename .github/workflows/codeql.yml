@@ -38,7 +38,7 @@ jobs:
   # Dependabot reads and rewrites.
   # yamllint disable-line rule:line-length
   codeql:
-    uses: stklug84/github-workflows/.github/workflows/repo-codeql.yml@e3ac65d99d2dd458f7d9f9268e38c55d3f30f071  # test: github-workflows#71
+    uses: stklug84/github-workflows/.github/workflows/repo-codeql.yml@1cfb19d35b241fd8c980749bc7ec2eecbd0eafe1  # v4.3.0
     permissions:
       security-events: write
       contents: read

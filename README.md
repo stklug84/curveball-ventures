@@ -13,7 +13,7 @@ intended both as onboarding material for new contributors and as a reference for
 
 > **Workflows are thin callers.** All build, deploy, preview, validation, PR-comment, and CodeQL logic lives in the
 > central reusable workflows in [`stklug84/github-workflows`](https://github.com/stklug84/github-workflows), pinned to a
-> full commit SHA with the release as a trailing comment (currently `b5573d6…  # v4.2.0`). The repository setting
+> full commit SHA with the release as a trailing comment (currently `1cfb19d…  # v4.3.0`). The repository setting
 > *Require actions to be pinned to a full-length commit SHA* is on, so tag refs such as `@v4` fail at startup. The workflow
 > files in this repo only declare triggers, permissions, concurrency, and inputs/secrets, then delegate via `uses:`.
 > Behavioral details below describe what the reusable workflows do on this repo's behalf.
@@ -72,7 +72,7 @@ flowchart TD
     subgraph src["stklug84/curveball-ventures (this repo)"]
         direction TB
         srcFiles["_config.yml, _data/, index.html, advent/, assets/, CNAME"]
-        wf["`.github/workflows/ — thin callers, SHA-pinned to v4.2.0:
+        wf["`.github/workflows/ — thin callers, SHA-pinned to v4.3.0:
         deploy-jekyll-to-github-pages.yml
         deploy-jekyll-preview-per-commit.yml
         validate-jekyll-pages.yml
@@ -80,7 +80,7 @@ flowchart TD
         codeql.yml`"]
     end
 
-    src -- "uses: stklug84/github-workflows/…@SHA (v4.2.0)" --> reusable{{Reusable workflows}}
+    src -- "uses: stklug84/github-workflows/…@SHA (v4.3.0)" --> reusable{{Reusable workflows}}
 
     reusable -->|push to main| deploy["`jekyll-deploy-pages
     build → deploy-pages
@@ -179,7 +179,7 @@ settings. HTTPS is provided automatically by GitHub Pages (Let's Encrypt) once D
 │   ├── CODEOWNERS               # Auto-request review from @stklug84
 │   ├── dependabot.yml           # Grouped weekly updates: bundler + github-actions
 │   ├── pull_request_template.md # Default PR body
-│   └── workflows/               # Thin callers into stklug84/github-workflows (SHA-pinned, v4.2.0)
+│   └── workflows/               # Thin callers into stklug84/github-workflows (SHA-pinned, v4.3.0)
 │       ├── deploy-jekyll-to-github-pages.yml     # Production deploy
 │       ├── deploy-jekyll-preview-per-commit.yml  # Per-commit preview deploy
 │       ├── validate-jekyll-pages.yml             # PR build + quality checks
@@ -201,12 +201,12 @@ settings. HTTPS is provided automatically by GitHub Pages (Let's Encrypt) once D
 
 Five workflows live in `.github/workflows/`. They are intentionally decoupled — each has a single responsibility — so
 failures or changes in one do not cascade. Each is a **thin caller** that `uses:` a reusable workflow from
-`stklug84/github-workflows`, pinned to a full commit SHA (currently `b5573d6…`, release `v4.2.0`); the caller owns only
+`stklug84/github-workflows`, pinned to a full commit SHA (currently `1cfb19d…`, release `v4.3.0`); the caller owns only
 triggers, permissions, concurrency, and inputs/secrets. Dependabot's `github-actions` group proposes new pins.
 
 ### Production deploy (`deploy-jekyll-to-github-pages.yml`)
 
-Calls `stklug84/github-workflows/.github/workflows/jekyll-deploy-pages.yml` (`v4.2.0`).
+Calls `stklug84/github-workflows/.github/workflows/jekyll-deploy-pages.yml` (`v4.3.0`).
 
 **Triggers**
 
@@ -245,7 +245,7 @@ queue rather than cancel; the most recent build wins, but neither is interrupted
 
 ### Preview deploy (`deploy-jekyll-preview-per-commit.yml`)
 
-Calls `stklug84/github-workflows/.github/workflows/jekyll-deploy-preview.yml` (`v4.2.0`).
+Calls `stklug84/github-workflows/.github/workflows/jekyll-deploy-preview.yml` (`v4.3.0`).
 
 **Triggers**
 
@@ -299,7 +299,7 @@ href="/assets/favicon.svg">` (resolving to the previews-repo root, returning 404
 
 ### PR validation (`validate-jekyll-pages.yml`)
 
-Calls `stklug84/github-workflows/.github/workflows/jekyll-validate-pages.yml` (`v4.2.0`).
+Calls `stklug84/github-workflows/.github/workflows/jekyll-validate-pages.yml` (`v4.3.0`).
 
 **Triggers**
 
@@ -334,7 +334,7 @@ strict up-to-date policy, so any red check **blocks the merge** (see
 
 ### PR preview comment (`pr-preview-comment.yml`)
 
-Calls `stklug84/github-workflows/.github/workflows/misc-pr-preview-comment.yml` (`v4.2.0`).
+Calls `stklug84/github-workflows/.github/workflows/misc-pr-preview-comment.yml` (`v4.3.0`).
 
 **Triggers**
 
@@ -367,7 +367,7 @@ the latest commit.
 
 ### Code scanning (`codeql.yml`)
 
-Calls `stklug84/github-workflows/.github/workflows/repo-codeql.yml` (`v4.2.0`). Since PR #34 it is a thin caller like the
+Calls `stklug84/github-workflows/.github/workflows/repo-codeql.yml` (`v4.3.0`). Since PR #34 it is a thin caller like the
 other four; the checkout/init/analyze steps used to be hand-copied here.
 
 **Triggers**

@@ -32,7 +32,7 @@ concurrency:
 jobs:
   validate:
     # yamllint disable-line rule:line-length
-    uses: stklug84/github-workflows/.github/workflows/jekyll-validate-pages.yml@e3ac65d99d2dd458f7d9f9268e38c55d3f30f071  # test: github-workflows#71
+    uses: stklug84/github-workflows/.github/workflows/jekyll-validate-pages.yml@1cfb19d35b241fd8c980749bc7ec2eecbd0eafe1  # v4.3.0
     with:
       # The reusable default is ".github/ _config.yml". Add the site data:
       # YAML parsers, Jekyll's included, silently keep the last of two
