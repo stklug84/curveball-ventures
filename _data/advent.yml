@@ -87,7 +87,7 @@ doors:
 
       Great stories are fueled by great adventures. The first big adventure was coming to Europe.
     try: >-
-      Have a look at the [Milan Travel Photobook](https://story-milan-374353716577.europe-west3.run.app/)
+      Have a look at the [Milan Travel Photobook Day 1](https://story-milan-day01-374353716577.europe-west3.run.app/)
       and rediscover the first day of that great adventure
     word:
       de: sich vorstellen
@@ -160,7 +160,12 @@ doors:
       candles to an old wagon wheel — small red ones for the weekdays, big white ones for the Sundays —
       so that the children in his care could count the days until Christmas. Today four candles are
       enough: one more is lit every Sunday.
+
+      You were very good this year, so Nikolaus left a virtual present in your shoe: the second day of
+      the Milan Travel Photobook.
     links:
+      - url: https://story-milan-day02-374353716577.europe-west3.run.app/
+        label: Unwrap your Nikolaus present (Milan Travel Photobook Day 2)
       - url: https://de.wikipedia.org/wiki/Adventskranz
         label: Read about the Adventskranz (in German)
     try: Light two candles tonight — and enjoy whatever Nikolaus left in your shoe.
