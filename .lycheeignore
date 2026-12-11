@@ -1,3 +1,6 @@
 # Add regex patterns of URLs to skip for the link checker
 # Example:
 # ^https://example\.com
+# Milan photobook day 6 (advent door 23): its page goes online later in December.
+# Remove this entry once the link answers with the sign-in redirect.
+^https://story-milan-day06-374353716577\.europe-west3\.run\.app/
