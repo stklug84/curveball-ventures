@@ -333,25 +333,30 @@ doors:
       en: the Christmas fruit bread
 
   - day: 16
-    icon: "🤝"
-    category: Career boost
-    title: From Sales Lab to Customer Success
+    icon: "🎈"
+    category: Just for you
+    title: The best day of December
     body: |
-      Customer Success Managers make sure customers actually get the value they paid for: onboarding,
-      adoption, renewal, growth. Success is proactive; support is reactive.
+      Sorry, Christmas — today is a very special day, and you know exactly why. No tradition and no
+      career tip today: this door is all about you.
 
-      Now look at what you teach in MN Sales Lab — asking good questions, listening, handling
-      objections, telling a value story. Those are exactly the muscles a Customer Success Manager uses
-      every day.
+      Tonight there is a party full of music, laughter and people who love you. I wish I could be
+      there, right next to you. I can't, and I miss you more than these 24 doors could ever hold.
 
-      Today's song has the motto for it: puppies are forever, not just for Christmas. Customers too.
+      So my present is already here: the fourth day of the Milan Travel Photobook, right behind the
+      button below. Make a wish tonight — I already know mine.
+
+      — your babe
     links:
+      - url: https://story-milan-day04-374353716577.europe-west3.run.app/
+        label: Unwrap your present (Milan Travel Photobook Day 4)
       - url: https://www.youtube.com/watch?v=dZ0LgZ_yWv4
         label: "Song of the day: Puppies Are Forever by Sia (YouTube)"
-    try: Open one Customer Success job ad and highlight every skill you already teach.
+    try: Dance to today's song while you get ready for tonight. The first dance is mine.
     word:
-      de: die Kundenbindung
-      en: customer retention — the heart of Customer Success
+      de: vermissen
+      en: to miss someone
+      example: Ich vermisse dich.
 
   - day: 17
     icon: "⏰"
@@ -433,11 +438,8 @@ doors:
 
       One light at a time — that is how big changes happen, too.
 
-      A fourth candle, a fourth day: the Milan Travel Photobook continues below, and today's song adds
-      even more lights.
+      And if four candles are not enough, today's song adds even more lights.
     links:
-      - url: https://story-milan-day04-374353716577.europe-west3.run.app/
-        label: Light the fourth candle (Milan Travel Photobook Day 4)
       - url: https://www.youtube.com/watch?v=_V7wYTxO6Wk
         label: "Song of the day: Underneath the Christmas Lights by Sia (YouTube)"
     try: List four things you achieved in 2026 — one for every candle.

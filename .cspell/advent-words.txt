@@ -15,6 +15,7 @@ Darf
 Datenschutz
 deine
 Deutsch
+dich
 drei
 DSGVO
 duzen
@@ -47,7 +48,6 @@ Kerzen
 Kinderpunsch
 Kompetenz
 Krismasi
-Kundenbindung
 künstliche
 kurz
 Lebenslauf
@@ -73,6 +73,8 @@ Striezelmarkt
 Tages
 über
 Vanillekipferl
+vermisse
+vermissen
 vorstellen
 Webseite
 Weihnachten
